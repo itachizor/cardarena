@@ -1,3 +1,4 @@
+import { renderFinishDeal } from '../shared/finish-deal.js';
 import { h } from '../../../core/dom.js';
 import { n } from '../../../core/format.js';
 import { toast } from '../../../core/toast.js';
@@ -51,6 +52,7 @@ export function renderSolitaire(view: SolitaireView, context: GameRendererContex
   };
 
   const toolbar = h('div', { class: 'arena-strip' }, [
+    renderFinishDeal(view, context),
     h('span', { class: 'arena-pill', text: `${tr('Score', 'امتیاز')}: ${n(view.scores[0])} · ${tr('Moves', 'حرکت')}: ${n(view.moves)}` }),
     h(
       'button',
@@ -81,7 +83,7 @@ export function renderSolitaire(view: SolitaireView, context: GameRendererContex
             on: {
               click: () => {
                 const hint = context.callbacks.onHint?.();
-                if (hint) context.callbacks.onAction(hint);
+                if (hint && hint.type !== 'pass') context.callbacks.onAction(hint);
                 else toast(tr('No obvious move — try drawing or recycling', 'حرکت مستقیمی نیست — دسته را ورق بزنید'), 'info');
               },
             },

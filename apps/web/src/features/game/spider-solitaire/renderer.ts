@@ -1,3 +1,4 @@
+import { renderFinishDeal } from '../shared/finish-deal.js';
 import { h } from '../../../core/dom.js';
 import { n } from '../../../core/format.js';
 import { renderCardFace } from '../shared/card-renderer.js';
@@ -9,6 +10,7 @@ export function renderSpiderSolitaire(view: SpiderView, context: GameRendererCon
   const src = context.ui.spiderSource;
 
   const toolbar = h('div', { class: 'arena-strip', attrs: { 'data-testid': 'spider-toolbar' } }, [
+    renderFinishDeal(view, context),
     h('span', {
       class: 'arena-pill',
       text: `${tr('Suits', 'حالت')}: ${n(view.suitCount)} · ${tr('Completed', 'ردیف کامل')}: ${n(view.completedSuits.length)}/${n(8)} · ${tr('Moves', 'حرکت')}: ${n(view.moves)} · ${tr('Score', 'امتیاز')}: ${n(view.scores[0])}`,
@@ -74,7 +76,7 @@ export function renderSpiderSolitaire(view: SpiderView, context: GameRendererCon
             on: {
               click: () => {
                 const hint = context.callbacks.onHint?.();
-                if (hint) context.callbacks.onAction(hint);
+                if (hint && hint.type !== 'pass') context.callbacks.onAction(hint);
               },
             },
           },

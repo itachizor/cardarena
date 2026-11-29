@@ -182,6 +182,9 @@ export const tripeaksGame: GameDefinition<TriPeaksState, TriPeaksView> = {
     if (state.phase === 'matchOver') return fail('GAME_OVER', 'The match has already finished');
 
     if (action.type === 'pass') {
+      if (!this.legalActions(state, seat).some((move) => move.type === 'pass')) {
+        return fail('DEAL_IN_PROGRESS', 'Play an available card or draw from the stock first');
+      }
       return ok(
         {
           ...state,
@@ -245,7 +248,7 @@ export const tripeaksGame: GameDefinition<TriPeaksState, TriPeaksView> = {
     if (state.phase !== 'matchOver') return null;
     const rem = state.peaks.filter((c) => c !== null).length;
     return {
-      winners: [0],
+      winners: rem === 0 ? [0] : [],
       byTeam: false,
       scores: state.scores,
       summary: {

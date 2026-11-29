@@ -1,3 +1,4 @@
+import { renderFinishDeal } from '../shared/finish-deal.js';
 import { h } from '../../../core/dom.js';
 import { n } from '../../../core/format.js';
 import { renderCardFace } from '../shared/card-renderer.js';
@@ -10,6 +11,7 @@ export function renderFreeCell(view: FreeCellView, context: GameRendererContext)
   const src = context.ui.freecellSource;
 
   const toolbar = h('div', { class: 'arena-strip', attrs: { 'data-testid': 'freecell-toolbar' } }, [
+    renderFinishDeal(view, context),
     h('span', {
       class: 'arena-pill',
       text: `${tr('Score', 'امتیاز')}: ${n(view.scores[0])} · ${tr('Moves', 'حرکت')}: ${n(view.moves)} · ${tr('Max Supermove', 'حداکثر انتقال')}: ${n(view.maxSupermove)}`,
@@ -86,7 +88,7 @@ export function renderFreeCell(view: FreeCellView, context: GameRendererContext)
                         const act = context.callbacks.onHint?.();
                         context.ui.freecellHintVisible = false;
                         context.ui.freecellSource = null;
-                        if (act) context.callbacks.onAction(act);
+                        if (act && act.type !== 'pass') context.callbacks.onAction(act);
                       },
                     },
                   },

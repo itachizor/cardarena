@@ -683,7 +683,7 @@ export const freecellGame: GameDefinition<FreeCellState, FreeCellView> = {
     const foundCount = totalFoundationCards(state.foundations);
     const won = foundCount === 52;
     return {
-      winners: [0],
+      winners: won ? [0] : [],
       byTeam: false,
       scores: [state.score],
       summary: won

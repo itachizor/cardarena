@@ -285,7 +285,7 @@ export const pyramidGame: GameDefinition<PyramidState, PyramidView> = {
     if (state.phase !== 'matchOver') return null;
     const rem = state.pyramid.filter((c) => c !== null).length;
     return {
-      winners: [0],
+      winners: rem === 0 ? [0] : [],
       byTeam: false,
       scores: state.scores,
       summary: {

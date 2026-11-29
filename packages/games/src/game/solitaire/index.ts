@@ -213,7 +213,7 @@ export const solitaireGame: GameDefinition<SolitaireState, SolitaireView> = {
     else if (state.waste.length > 0) actions.push({ type: 'recycle' });
 
     if (state.history.length > 0) actions.push({ type: 'undo' });
-    actions.push({ type: 'restart' });
+    actions.push({ type: 'restart' }, { type: 'pass' });
     return actions;
   },
 
@@ -245,7 +245,8 @@ export const solitaireGame: GameDefinition<SolitaireState, SolitaireView> = {
       });
     }
 
-    if (state.phase === 'matchOver') return fail('GAME_OVER', 'You already won — start a new deal');
+    if (state.phase === 'matchOver') return fail('GAME_OVER', 'This deal has ended');
+    if (action.type === 'pass') return ok({ ...state, phase: 'matchOver', version: state.version + 1 });
     const history = [...state.history.slice(-39), snapshotOf(state)];
 
     if (action.type === 'draw') {
@@ -414,7 +415,7 @@ export const solitaireGame: GameDefinition<SolitaireState, SolitaireView> = {
     const foundTotal = SUITS.reduce((acc, s) => acc + state.foundations[s].length, 0);
     const status =
       state.phase === 'matchOver'
-        ? { en: `Solved in ${state.moves} moves!`, fa: `حل شد در ${state.moves} حرکت!` }
+        ? this.outcome(state)!.summary
         : {
             en: `${foundTotal}/52 on foundations · ${state.moves} moves`,
             fa: `${foundTotal} از ۵۲ در پایه‌ها · ${state.moves} حرکت`,
@@ -455,13 +456,17 @@ export const solitaireGame: GameDefinition<SolitaireState, SolitaireView> = {
 
   outcome(state: SolitaireState): Outcome | null {
     if (state.phase !== 'matchOver') return null;
+    const won = isWon(state.foundations);
     return {
-      winners: [0],
+      winners: won ? [0] : [],
       byTeam: false,
       scores: [state.score],
-      summary: {
+      summary: won ? {
         en: `You cleared all four foundations in ${state.moves} moves (${state.score} pts)`,
         fa: `هر چهار پایه را در ${state.moves} حرکت کامل کردید (${state.score} امتیاز)`,
+      } : {
+        en: 'The deal ended before all four foundations were filled.',
+        fa: 'دست پیش از تکمیل چهار ستون مقصد تمام شد.',
       },
     };
   },

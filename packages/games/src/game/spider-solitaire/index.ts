@@ -569,7 +569,7 @@ export const spiderSolitaireGame: GameDefinition<SpiderState, SpiderView> = {
     if (state.phase !== 'matchOver') return null;
     const won = state.completedSuits.length === 8;
     return {
-      winners: [0],
+      winners: won ? [0] : [],
       byTeam: false,
       scores: [state.score],
       summary: won

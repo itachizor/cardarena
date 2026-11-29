@@ -72,3 +72,30 @@ it('deals a stripped Wish pack and never repeats a rank within a Nestor stack', 
   }
   expect(nestor.piles.slice(8).map((pile: unknown[]) => pile.length)).toEqual([1,1,1,1]);
 });
+
+it.each(['solitaire', 'freecell', 'spider-solitaire', 'pyramid', 'tripeaks'])(
+  '%s never awards a victory for an unfinished layout',
+  (id) => {
+    const game = getGame(id);
+    const initial = game.create({ players: [player], seed: 123 });
+    expect(game.outcome({ ...initial, phase: 'matchOver' })?.winners).toEqual([]);
+    if (['solitaire', 'freecell', 'spider-solitaire'].includes(id)) {
+      expect(game.legalActions(initial, 0)).toContainEqual({ type: 'pass' });
+      const end = game.act(initial, 0, { type: 'pass' });
+      expect(end.ok).toBe(true);
+      if (end.ok) expect(game.outcome(end.value)?.winners).toEqual([]);
+    }
+  },
+);
+
+it('only lets the player finish TriPeaks when there are no playable cards and stock is empty', () => {
+  const game = getGame('tripeaks');
+  const initial = game.create({ players: [player], seed: 1 });
+  expect(game.act(initial, 0, { type: 'pass' }).ok).toBe(false);
+  const peaks = Array.from({ length: 18 }, (_, index) => index === 17 ? card('clubs', '2') : null);
+  const blocked = { ...initial, peaks, stock: [], waste: [card('spades', '7')] };
+  expect(game.legalActions(blocked, 0)).toEqual([{ type: 'pass' }]);
+  const end = game.act(blocked, 0, { type: 'pass' });
+  if (!end.ok) throw new Error(end.error.message);
+  expect(game.outcome(end.value)?.winners).toEqual([]);
+});
