@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { PRIMARY_RELEASE_GAME_IDS, allMeta, type BaseView } from '@cardarena/games';
+import { PRIMARY_RELEASE_GAME_IDS, allMeta, getGame, rngFromSeed, type BaseView } from '@cardarena/games';
 import { ClientEventSchema, GAME_IDS, GameActionSchema } from '@cardarena/protocol';
 import { loadConfig } from '../src/config.js';
 import { invalidateLeaderboardCache, leaderboard } from '../src/stats.js';
@@ -180,8 +180,10 @@ describe('CardArena 2.0 multi-game REST & realtime server', () => {
       const room = await server.runtime.rooms.startMatch(u0.user.id);
       const matchId = room.gameId!;
 
-      // Play until match completion using authoritative legal actions
-      for (let step = 0; step < 600; step += 1) {
+      const definition = getGame(gameType);
+      const rng = rngFromSeed(42);
+      // Use the game strategy for realistic bids and legal plays.
+      for (let step = 0; step < 1600; step += 1) {
         if (room.status === 'finished') break;
         const v0 = server.runtime.rooms.playerView(room, u0.user.id) as BaseView;
         const v1 = server.runtime.rooms.playerView(room, u1.user.id) as BaseView;
@@ -191,7 +193,7 @@ describe('CardArena 2.0 multi-game REST & realtime server', () => {
         expect(activeView.legal.length, `${gameType} step ${step} legal`).toBeGreaterThan(0);
         await server.runtime.rooms.applyAction(
           activeUser.user.id,
-          activeView.legal[0]!,
+          definition.ai(room.engineState!, activeSeat, 'hard', rng) ?? activeView.legal[0]!,
           activeView.version,
         );
       }
