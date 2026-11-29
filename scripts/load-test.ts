@@ -182,6 +182,7 @@ async function runStage(roomCount: number): Promise<StageReport> {
       registerPerHour: 50_000,
       loginPer15Minutes: 50_000,
       roomCreatesPerMinute: 50_000,
+      roomJoinsPerMinute: 50_000,
       wsEventsPerWindow: 50_000,
       wsUnauthPerIp: 500,
     },

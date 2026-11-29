@@ -79,7 +79,7 @@ export function createApp(deps: AppDeps): Express {
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
     res.setHeader('Content-Security-Policy', cspHeaderValue);
-    if (config.nodeEnv === 'production' && (req.secure || req.header('x-forwarded-proto') === 'https')) {
+    if (config.nodeEnv === 'production' && req.secure) {
       res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     }
     if (req.path.startsWith('/api')) res.setHeader('Cache-Control', 'no-store');

@@ -672,7 +672,7 @@ describe('bounded RateLimiter and proxy configuration', () => {
     const customCfg = loadConfig({
       NODE_ENV: 'production',
       TRUST_PROXY: '2',
-      DATABASE_URL: 'postgresql://u:p@127.0.0.1:5432/cardarena',
+      DATABASE_URL: 'postgresql://u:StrongProdPass_2026!@127.0.0.1:5432/cardarena',
     });
     expect(customCfg.trustProxy).toBe(2);
   });

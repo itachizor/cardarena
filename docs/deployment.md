@@ -101,6 +101,8 @@ docker compose up -d --build
 docker compose ps
 ```
 
+The app binds its published port to loopback by default. Use a reverse proxy on the host for HTTPS and WebSocket traffic. `APP_BIND_HOST` overrides the host address when necessary.
+
 Note: `docker-compose.yml` binds PostgreSQL to `127.0.0.1:${POSTGRES_PORT:-5432}:5432` so the database port is never exposed publicly on `0.0.0.0`.
 
 ---

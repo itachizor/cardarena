@@ -67,7 +67,9 @@ export function attachRealtime(deps: RealtimeDeps): { close: () => void } {
       const xff = request.headers['x-forwarded-for'];
       const raw = Array.isArray(xff) ? xff[0] : xff;
       if (typeof raw === 'string' && raw.trim().length > 0) {
-        return raw.split(',')[0]!.trim();
+        const forwarded = raw.split(',').map((address) => address.trim());
+        const trustedHops = config.trustProxy === true ? 1 : config.trustProxy;
+        return forwarded[Math.max(0, forwarded.length - trustedHops)] || request.socket.remoteAddress || 'unknown';
       }
     }
     return request.socket.remoteAddress ?? 'unknown';

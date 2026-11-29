@@ -54,7 +54,7 @@ services:
       RATE_LIMIT_WS_UNAUTH_PER_IP: ${RATE_LIMIT_WS_UNAUTH_PER_IP:-10}
       WS_AUTH_TIMEOUT_MS: ${WS_AUTH_TIMEOUT_MS:-5000}
     ports:
-      - "${PORT:-8080}:8080"
+      - "${APP_BIND_HOST:-127.0.0.1}:${PORT:-8080}:8080"
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/api/health || exit 1"]
       interval: 10s

@@ -23,7 +23,7 @@ afterAll(async () => {
 });
 
 describe('CardArena 2.0 multi-game REST & realtime server', () => {
-  it('exposes the 49-game registry and refuses online rooms for single-player offline games', async () => {
+  it('exposes the 59-game registry and refuses online rooms for single-player offline games', async () => {
     const gamesRes = await apiCall<{ games: { id: string; online: boolean; offline: boolean }[] }>(
       server,
       'GET',
@@ -31,12 +31,12 @@ describe('CardArena 2.0 multi-game REST & realtime server', () => {
     );
     expect(gamesRes.status).toBe(200);
     expect(gamesRes.body.games).toHaveLength(GAME_IDS.length);
-    expect(gamesRes.body.games).toHaveLength(49);
+    expect(gamesRes.body.games).toHaveLength(59);
     expect(gamesRes.body.games.filter((g) => g.online)).toHaveLength(44);
-    expect(gamesRes.body.games.filter((g) => !g.online)).toHaveLength(5);
+    expect(gamesRes.body.games.filter((g) => !g.online)).toHaveLength(15);
 
     const host = await registerUser(server, 'solhost');
-    for (const soloId of ['solitaire', 'pyramid', 'tripeaks', 'freecell', 'spider-solitaire'] as const) {
+    for (const { id: soloId } of gamesRes.body.games.filter((game) => !game.online)) {
       const soloMeta = gamesRes.body.games.find((g) => g.id === soloId)!;
       expect(soloMeta.offline).toBe(true);
       expect(soloMeta.online).toBe(false);
@@ -877,7 +877,7 @@ describe('CardArena 2.0 multi-game REST & realtime server', () => {
       NODE_ENV: 'development',
       ENABLED_GAMES: 'all',
     });
-    expect(allCfg.enabledGames).toHaveLength(49);
+    expect(allCfg.enabledGames).toHaveLength(59);
 
     expect(() =>
       loadConfig({
