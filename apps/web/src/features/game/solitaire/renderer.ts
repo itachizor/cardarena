@@ -1,3 +1,4 @@
+import { bindSolitaireDrag } from './drag.js';
 import { renderFinishDeal } from '../shared/finish-deal.js';
 import { h } from '../../../core/dom.js';
 import { n } from '../../../core/format.js';
@@ -10,13 +11,24 @@ import { SUITS, suitSymbol } from '@cardarena/games';
 
 export function renderSolitaire(view: SolitaireView, context: GameRendererContext): HTMLElement {
   const src = context.ui.solitaireSource;
-  const moveToColumn = (toCol: number) => view.legal.find((action) =>
-    action.toCol === toCol && (src?.kind === 'waste'
+  type Source = NonNullable<typeof src>;
+  const moveToColumn = (toCol: number, source = src) => view.legal.find((action) =>
+    action.toCol === toCol && (source?.kind === 'waste'
       ? action.type === 'wasteToTableau'
-      : src?.kind === 'foundation' ? action.type === 'foundationToTableau' && action.suit === src.suit
-      : src?.kind === 'tableau' && action.type === 'tableauToTableau' &&
-        action.fromCol === src.col && action.startIndex === src.index),
+      : source?.kind === 'foundation' ? action.type === 'foundationToTableau' && action.suit === source.suit
+      : source?.kind === 'tableau' && action.type === 'tableauToTableau' &&
+        action.fromCol === source.col && action.startIndex === source.index),
   );
+  const moveToFoundation = (suit: (typeof SUITS)[number], source = src) => view.legal.find((action) => {
+    if (source?.kind === 'waste') {
+      return action.type === 'wasteToFoundation' && view.waste.at(-1)?.suit === suit;
+    }
+    if (source?.kind !== 'tableau') return false;
+    const stack = view.tableau[source.col]?.visible;
+    return action.type === 'tableauToFoundation' && action.fromCol === source.col &&
+      source.index === (stack?.length ?? 0) - 1 && stack?.[source.index]?.suit === suit;
+  });
+  const dragSources = new Map<string, Source>();
 
   const tryAutoMoveFromWaste = (): void => {
     const toFound = view.legal.find((a) => a.type === 'wasteToFoundation');
@@ -105,6 +117,8 @@ export function renderSolitaire(view: SolitaireView, context: GameRendererContex
 
   const wasteTop = view.waste[view.waste.length - 1] ?? null;
 
+  if (wasteTop) dragSources.set(wasteTop.id, { kind: 'waste' });
+
   const topRow = h('div', { class: 'sol-top' }, [
     h('div', { class: 'sol-stock-waste' }, [
       h('div', { class: 'arena-pile' }, [
@@ -150,15 +164,8 @@ export function renderSolitaire(view: SolitaireView, context: GameRendererContex
       SUITS.map((suit) => {
         const pile = view.foundations[suit];
         const top = pile[pile.length - 1];
-        const move = view.legal.find((action) => {
-          if (src?.kind === 'waste') {
-            return action.type === 'wasteToFoundation' && view.waste.at(-1)?.suit === suit;
-          }
-          if (src?.kind !== 'tableau') return false;
-          const stack = view.tableau[src.col]?.visible;
-          return action.type === 'tableauToFoundation' && action.fromCol === src.col &&
-            src.index === (stack?.length ?? 0) - 1 && stack?.[src.index]?.suit === suit;
-        });
+        const move = moveToFoundation(suit);
+        if (top) dragSources.set(top.id, { kind: 'foundation', suit });
         return h(
           'div',
           {
@@ -198,6 +205,9 @@ export function renderSolitaire(view: SolitaireView, context: GameRendererContex
       return h('div', {
         class: move ? 'sol-col sol-col--target' : 'sol-col',
         attrs: { 'data-testid': `sol-col-${colIndex}` },
+        on: { click: (event) => {
+          if (!(event.target as Element).closest('button')) playMove();
+        } },
       }, [
         col.hiddenCount > 0
           ? h(
@@ -239,6 +249,7 @@ export function renderSolitaire(view: SolitaireView, context: GameRendererContex
                     (a.type === 'tableauToFoundation' && isTop && a.fromCol === colIndex) ||
                     (a.type === 'tableauToTableau' && a.fromCol === colIndex && a.startIndex === idx),
                 );
+                if (canMove) dragSources.set(card.id, { kind: 'tableau', col: colIndex, index: idx });
                 return renderCardFace(card, {
                   compact: true,
                   legal: canMove,
@@ -263,5 +274,32 @@ export function renderSolitaire(view: SolitaireView, context: GameRendererContex
     }),
   );
 
-  return h('div', { class: 'arena-board arena-board--solitaire' }, [toolbar, topRow, tableauRow]);
+  const board = h('div', { class: 'arena-board arena-board--solitaire' }, [toolbar, topRow, tableauRow]);
+  const columns = Array.from(tableauRow.children) as HTMLElement[];
+  const foundations = Array.from(topRow.querySelectorAll<HTMLElement>('.sol-foundations > .arena-pile'));
+  for (const card of board.querySelectorAll<HTMLElement>('[data-card-id]')) {
+    const source = dragSources.get(card.dataset.cardId ?? '');
+    if (!source) continue;
+    const destinations = new Map<HTMLElement, () => void>();
+    const addDestination = (element: HTMLElement, action: (typeof view.legal)[number] | undefined) => {
+      if (!action) return;
+      destinations.set(element, () => {
+        context.ui.solitaireSource = null;
+        context.callbacks.onAction(action);
+      });
+    };
+    columns.forEach((column, index) => addDestination(column, moveToColumn(index, source)));
+    foundations.forEach((foundation, index) => addDestination(foundation, moveToFoundation(SUITS[index]!, source)));
+    if (!destinations.size) continue;
+    const stack = source.kind === 'tableau'
+      ? Array.from(card.parentElement!.querySelectorAll<HTMLElement>('.ca-card')).slice(source.index)
+      : [card];
+    bindSolitaireDrag(
+      card, stack, destinations,
+      (id, rect) => context.flight.recordSourceRect(id, rect),
+      (cleanup) => context.cardCleanups.push(cleanup),
+    );
+  }
+
+  return board;
 }

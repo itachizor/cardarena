@@ -2421,3 +2421,38 @@ footer.hand-bar.arena-hand-dock .arena-bid-bar {
   border-radius: var(--r-sm);
   box-shadow: inset 0 0 0 2px rgb(232 194 122 / 18%);
 }
+
+.sol-drag-source {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.sol-drag-origin {
+  opacity: 0.35;
+}
+
+.sol-drag-preview {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.sol-drag-preview * {
+  pointer-events: none;
+  cursor: grabbing;
+  transition: none;
+}
+
+.sol-drag-target {
+  outline: 2px solid #d9b367;
+  outline-offset: 2px;
+  border-radius: 0.75rem;
+}
+
+.sol-drag-hover {
+  outline-color: #ffe4a8;
+  background-color: rgb(255 228 168 / 12%);
+}
