@@ -1,0 +1,66 @@
+// @vitest-environment jsdom
+import { expect, it } from 'vitest';
+import { makeCard } from '@cardarena/rules-engine';
+import { pinochleGame, solitaireGame } from '@cardarena/games';
+import { ArenaTableRenderer } from '../src/features/arena/game-tables.js';
+
+const players = Array.from({ length: 2 }, (_, seat) => ({
+  id: 'p' + seat, name: 'P' + seat, seat, isBot: seat !== 0,
+}));
+
+it('only moves the selected Solitaire card to its matching foundation', () => {
+  const initial = solitaireGame.create({ players: players.slice(0, 1), seed: 1 });
+  let state = { ...initial, waste: [makeCard('hearts', 'A')] as typeof initial.waste };
+  const host = document.createElement('div');
+  const renderer = new ArenaTableRenderer(host, {
+    onAction: (action) => {
+      const result = solitaireGame.act(state, 0, action);
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        state = result.value;
+        renderer.render(solitaireGame.view(state, 0));
+      }
+    },
+    onLeave: () => undefined,
+  });
+  const click = (id: string) => host.querySelector<HTMLElement>('[data-testid="' + id + '"]')!.click();
+  try {
+    renderer.render(solitaireGame.view(state, 0));
+    click('solitaire-waste-top');
+    click('solitaire-foundation-spades');
+    expect(state.foundations.hearts).toHaveLength(0);
+    click('solitaire-foundation-hearts');
+    expect(state.foundations.hearts).toHaveLength(1);
+    state = { ...initial, waste: [makeCard('hearts', 'A')] };
+    renderer.render(solitaireGame.view(state, 0));
+    click('solitaire-waste-top');
+    click('solitaire-waste-top');
+    expect(state.waste).toHaveLength(0);
+    expect(host.querySelector('[data-testid=solitaire-waste-top]')).toBeNull();
+  } finally {
+    renderer.destroy();
+  }
+});
+
+it('suggests a Solitaire tableau move when stock, waste and foundation moves are unavailable', () => {
+  const initial = solitaireGame.create({ players: players.slice(0, 1), seed: 1 });
+  const state = {
+    ...initial, stock: [], waste: [],
+    tableau: [
+      { hidden: [], visible: [makeCard('hearts', 'Q')] },
+      { hidden: [], visible: [makeCard('spades', 'K')] },
+    ],
+  };
+  expect(solitaireGame.ai(state, 0, 'hard', () => 0.5))
+    .toEqual({ type: 'tableauToTableau', fromCol: 0, startIndex: 0, toCol: 1 });
+});
+
+it('awards Pinochle to the higher scorer and gives a successful bidder only the tie', () => {
+  const initial = pinochleGame.create({ players, seed: 1, targetScore: 300 });
+  const settled = {
+    ...initial, phase: 'matchOver' as const, bidWinner: 0, highBid: 200,
+    tricksWon: [5, 5], meldScores: [100, 0], trickPoints: [120, 130],
+  };
+  expect(pinochleGame.outcome({ ...settled, scores: [310, 350] })?.winners).toEqual([1]);
+  expect(pinochleGame.outcome({ ...settled, scores: [350, 350] })?.winners).toEqual([0]);
+});

@@ -711,13 +711,14 @@ export const pinochleGame: GameDefinition<PinochleState, PinochleView> = {
   outcome(state: PinochleState): Outcome | null {
     if (state.phase !== 'matchOver') return null;
     const bidWinner = state.bidWinner ?? 0;
-    // In Pinochle, if the contract bidder made their contract and reached >= targetScore, bidder wins on ties
-    const bidderMadeAndReached =
-      state.scores[bidWinner]! >= state.targetScore &&
+    // A successful bidder breaks a tie for the highest score.
+    const maxScore = Math.max(...state.scores);
+    const bidderWinsTie =
+      state.scores[bidWinner] === maxScore &&
+      maxScore >= state.targetScore &&
       (state.tricksWon[bidWinner]! > 0 ? state.meldScores[bidWinner]! : 0) + state.trickPoints[bidWinner]! >=
         state.highBid;
-    const maxScore = Math.max(...state.scores);
-    const winners = bidderMadeAndReached
+    const winners = bidderWinsTie
       ? [bidWinner]
       : state.scores.map((s, idx) => (s === maxScore ? idx : -1)).filter((idx) => idx >= 0);
     const names = winners.map((w) => state.players[w]?.name ?? `#${w + 1}`).join(', ');

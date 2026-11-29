@@ -19,8 +19,9 @@ export function renderSolitaire(view: SolitaireView, context: GameRendererContex
     }
     const toTab = view.legal.find((a) => a.type === 'wasteToTableau');
     if (toTab) {
-      context.ui.solitaireSource = null;
       context.callbacks.onAction(toTab);
+    } else {
+      context.render(view);
     }
   };
 
@@ -37,8 +38,9 @@ export function renderSolitaire(view: SolitaireView, context: GameRendererContex
       (a) => a.type === 'tableauToTableau' && a.fromCol === col && a.startIndex === index,
     );
     if (toTab) {
-      context.ui.solitaireSource = null;
       context.callbacks.onAction(toTab);
+    } else {
+      context.render(view);
     }
   };
 
@@ -124,7 +126,6 @@ export function renderSolitaire(view: SolitaireView, context: GameRendererContex
                 if (src?.kind === 'waste') {
                   context.ui.solitaireSource = null;
                   tryAutoMoveFromWaste();
-                  context.render(view);
                   return;
                 }
                 context.ui.solitaireSource = { kind: 'waste' };
@@ -140,21 +141,26 @@ export function renderSolitaire(view: SolitaireView, context: GameRendererContex
       SUITS.map((suit) => {
         const pile = view.foundations[suit];
         const top = pile[pile.length - 1];
+        const move = view.legal.find((action) => {
+          if (src?.kind === 'waste') {
+            return action.type === 'wasteToFoundation' && view.waste.at(-1)?.suit === suit;
+          }
+          if (src?.kind !== 'tableau') return false;
+          const stack = view.tableau[src.col]?.visible;
+          return action.type === 'tableauToFoundation' && action.fromCol === src.col &&
+            src.index === (stack?.length ?? 0) - 1 && stack?.[src.index]?.suit === suit;
+        });
         return h(
           'div',
           {
             class: 'arena-pile',
-            on: {
+            attrs: { 'data-testid': 'solitaire-foundation-' + suit },
+            on: move ? {
               click: () => {
-                if (src?.kind === 'waste') {
-                  context.ui.solitaireSource = null;
-                  context.callbacks.onAction({ type: 'wasteToFoundation' });
-                } else if (src?.kind === 'tableau') {
-                  context.ui.solitaireSource = null;
-                  context.callbacks.onAction({ type: 'tableauToFoundation', fromCol: src.col });
-                }
+                context.ui.solitaireSource = null;
+                context.callbacks.onAction(move);
               },
-            },
+            } : undefined,
           },
           [
             h('span', { class: 'arena-pile__label', text: `${suitSymbol(suit)} (${n(pile.length)}/${n(13)})` }),
@@ -258,7 +264,6 @@ export function renderSolitaire(view: SolitaireView, context: GameRendererContex
                     if (src?.kind === 'tableau' && src.col === colIndex && src.index === idx) {
                       context.ui.solitaireSource = null;
                       tryAutoMoveFromTableau(colIndex, idx, isTop);
-                      context.render(view);
                       return;
                     }
                     context.ui.solitaireSource = { kind: 'tableau', col: colIndex, index: idx };

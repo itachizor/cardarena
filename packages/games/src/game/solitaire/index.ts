@@ -483,7 +483,9 @@ export const solitaireGame: GameDefinition<SolitaireState, SolitaireView> = {
     if (flipMove) return flipMove;
     const fromWaste = legal.find((a) => a.type === 'wasteToTableau');
     if (fromWaste) return fromWaste;
-    return legal.find((a) => a.type === 'draw' || a.type === 'recycle') ?? null;
+    return legal.find((a) => a.type === 'draw' || a.type === 'recycle')
+      ?? legal.find((a) => a.type === 'tableauToTableau')
+      ?? null;
   },
 
   serialize: (state) => clone(state),
