@@ -249,7 +249,7 @@ export function renderSolitaire(view: SolitaireView, context: GameRendererContex
                     (a.type === 'tableauToFoundation' && isTop && a.fromCol === colIndex) ||
                     (a.type === 'tableauToTableau' && a.fromCol === colIndex && a.startIndex === idx),
                 );
-                if (canMove) dragSources.set(card.id, { kind: 'tableau', col: colIndex, index: idx });
+                dragSources.set(card.id, { kind: 'tableau', col: colIndex, index: idx });
                 return renderCardFace(card, {
                   compact: true,
                   legal: canMove,
@@ -290,7 +290,6 @@ export function renderSolitaire(view: SolitaireView, context: GameRendererContex
     };
     columns.forEach((column, index) => addDestination(column, moveToColumn(index, source)));
     foundations.forEach((foundation, index) => addDestination(foundation, moveToFoundation(SUITS[index]!, source)));
-    if (!destinations.size) continue;
     const stack = source.kind === 'tableau'
       ? Array.from(card.parentElement!.querySelectorAll<HTMLElement>('.ca-card')).slice(source.index)
       : [card];
