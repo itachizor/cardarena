@@ -1,0 +1,14 @@
+{
+  "name": "@cardarena/protocol",
+  "version": "2.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared REST + WebSocket contracts with runtime validation",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@cardarena/games": "*",
+    "zod": "^4.6.7"
+  }
+}

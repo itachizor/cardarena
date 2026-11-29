@@ -1,0 +1,27 @@
+{
+  "name": "@cardarena/server",
+  "version": "2.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Authoritative CardArena backend (REST + WebSocket, 9 online games, PostgreSQL persistence)",
+  "scripts": {
+    "build": "node ../../scripts/build-server.mjs",
+    "dev": "tsx watch src/index.ts",
+    "start": "node --input-type=module -e \"import fs from 'node:fs'; import { execFileSync } from 'node:child_process'; if (!fs.existsSync('./dist/index.js')) execFileSync(process.execPath, ['../../scripts/build-server.mjs'], { stdio: 'inherit' });\" && node dist/index.js"
+  },
+  "dependencies": {
+    "@cardarena/ai": "*",
+    "@cardarena/games": "*",
+    "@cardarena/protocol": "*",
+    "@cardarena/rules-engine": "*",
+    "express": "^4.22.3",
+    "pg": "^8.23.1",
+    "ws": "^8.22.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.25",
+    "@types/pg": "^8.23.1",
+    "@types/ws": "^8.18.2"
+  }
+}

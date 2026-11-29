@@ -1,0 +1,13 @@
+{
+  "name": "@cardarena/ai",
+  "version": "2.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Hokm AI opponents. Receives only the information a real player would know.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@cardarena/rules-engine": "*"
+  }
+}

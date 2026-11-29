@@ -1,0 +1,22 @@
+{
+  "name": "@cardarena/web",
+  "version": "2.2.0",
+  "private": true,
+  "type": "module",
+  "description": "CardArena bilingual web client (10 card games, shared TypeScript rules engines + AI)",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4173"
+  },
+  "dependencies": {
+    "@cardarena/ai": "*",
+    "@cardarena/games": "*",
+    "@cardarena/protocol": "*",
+    "@cardarena/rules-engine": "*",
+    "@fontsource/vazirmatn": "^5.3.0"
+  },
+  "devDependencies": {
+    "vite": "^8.3.5"
+  }
+}

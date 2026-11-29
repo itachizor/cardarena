@@ -1,0 +1,65 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cardarena}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a strong POSTGRES_PASSWORD in .env before running docker compose}
+      POSTGRES_DB: ${POSTGRES_DB:-cardarena}
+    # Bind PostgreSQL host port to 127.0.0.1 by default so it is never exposed publicly on 0.0.0.0
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cardarena} -d ${POSTGRES_DB:-cardarena}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8080
+      NODE_ENV: ${NODE_ENV:-production}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Inside Docker Compose, connect via the `postgres` service hostname (never 127.0.0.1)
+      DATABASE_URL: postgresql://${POSTGRES_USER:-cardarena}:${POSTGRES_PASSWORD:?Set a strong POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-cardarena}
+      DATABASE_SSL: ${DATABASE_SSL:-false}
+      DATABASE_SSL_CA_FILE: ${DATABASE_SSL_CA_FILE:-}
+      DATABASE_POOL_MAX: ${DATABASE_POOL_MAX:-20}
+      SESSION_TTL_DAYS: ${SESSION_TTL_DAYS:-7}
+      SUPPORT_CONTACT: ${SUPPORT_CONTACT:-}
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+      ENABLED_GAMES: ${ENABLED_GAMES:-}
+      ROOM_IDLE_MINUTES: ${ROOM_IDLE_MINUTES:-30}
+      MIN_VALID_MATCH_MOVES: ${MIN_VALID_MATCH_MOVES:-4}
+      MIN_VALID_MATCH_SECONDS: ${MIN_VALID_MATCH_SECONDS:-30}
+      TURN_TIMEOUT_SECONDS: ${TURN_TIMEOUT_SECONDS:-35}
+      AFK_TURN_TIMEOUT_SECONDS: ${AFK_TURN_TIMEOUT_SECONDS:-5}
+      MAX_CONSECUTIVE_AFK_TURNS: ${MAX_CONSECUTIVE_AFK_TURNS:-3}
+      RECONNECT_GRACE_SECONDS: ${RECONNECT_GRACE_SECONDS:-60}
+      INVITATION_TTL_MINUTES: ${INVITATION_TTL_MINUTES:-10}
+      MAX_PENDING_INVITES_PER_USER: ${MAX_PENDING_INVITES_PER_USER:-20}
+      LOG_MATCH_MOVES: ${LOG_MATCH_MOVES:-false}
+      RATE_LIMIT_REGISTER_PER_HOUR: ${RATE_LIMIT_REGISTER_PER_HOUR:-10}
+      RATE_LIMIT_WS_UNAUTH_PER_IP: ${RATE_LIMIT_WS_UNAUTH_PER_IP:-10}
+      WS_AUTH_TIMEOUT_MS: ${WS_AUTH_TIMEOUT_MS:-5000}
+    ports:
+      - "${PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgdata:

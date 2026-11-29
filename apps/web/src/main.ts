@@ -1,0 +1,56 @@
+import '@fontsource/vazirmatn/400.css';
+import '@fontsource/vazirmatn/600.css';
+import '@fontsource/vazirmatn/700.css';
+import './styles/tokens.css';
+import './styles/base.css';
+import './styles/table.css';
+import './styles/screens.css';
+
+import { registerRoute, setNotFound, startRouter } from './app/router.js';
+import { applySettings } from './core/settings.js';
+import { authScreen } from './features/auth/auth-screen.js';
+import { adminUsersScreen } from './features/admin/admin-users-screen.js';
+import { collectionScreen } from './screens/collection.js';
+import { friendsScreen } from './screens/friends.js';
+import { gameDetailsScreen } from './screens/game-details.js';
+import { offlineGameScreen } from './screens/game-offline.js';
+import { historyScreen } from './screens/history.js';
+import { homeScreen } from './screens/home.js';
+import { inventoryScreen } from './screens/inventory.js';
+import { leaderboardScreen } from './screens/leaderboard.js';
+import { lobbyScreen } from './screens/lobby.js';
+import { notFoundScreen } from './screens/not-found.js';
+import { offlineSetupScreen } from './screens/offline-setup.js';
+import { onboardingScreen } from './screens/onboarding.js';
+import { profileScreen } from './screens/profile.js';
+import { roomScreen } from './screens/room.js';
+import { settingsScreen } from './screens/settings.js';
+import { shopScreen } from './screens/shop.js';
+import { subscriptionScreen } from './screens/subscription.js';
+import { multiTableScreen } from './screens/table-multi.js';
+
+applySettings();
+
+registerRoute('/', homeScreen);
+registerRoute('/onboarding', onboardingScreen);
+registerRoute('/play/offline', offlineSetupScreen);
+registerRoute('/game/offline', offlineGameScreen);
+registerRoute('/collection', collectionScreen);
+registerRoute('/games/:id', gameDetailsScreen);
+registerRoute('/play/:id', gameDetailsScreen);
+registerRoute('/table/:id', multiTableScreen);
+registerRoute('/settings', settingsScreen);
+registerRoute('/online', lobbyScreen);
+registerRoute('/signin', authScreen);
+registerRoute('/admin', adminUsersScreen);
+registerRoute('/room/:code', roomScreen);
+registerRoute('/profile', profileScreen);
+registerRoute('/history', historyScreen);
+registerRoute('/leaderboard', leaderboardScreen);
+registerRoute('/friends', friendsScreen);
+registerRoute('/shop', shopScreen);
+registerRoute('/inventory', inventoryScreen);
+registerRoute('/subscription', subscriptionScreen);
+setNotFound(notFoundScreen);
+
+startRouter();

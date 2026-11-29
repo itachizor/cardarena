@@ -1,0 +1,23 @@
+node_modules
+**/node_modules
+apps/web/dist
+coverage
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+*.log
+data
+data/
+data/*.sqlite*
+data/backups
+.docker
+.token_seed*
+.sudo_as_admin_successful
+.vite
+.cache
+.playwright-cli
+Unselected files
+*.zip
+*.tar.gz

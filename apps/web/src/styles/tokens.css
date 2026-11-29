@@ -1,0 +1,160 @@
+/* CardArena design tokens — shared by every screen, table, and theme. */
+:root {
+  color-scheme: dark;
+
+  /* Felt / table baize */
+  --felt-950: #051815;
+  --felt-900: #092420;
+  --felt-850: #0c2f29;
+  --felt-800: #103b34;
+  --felt-700: #165247;
+  --felt-600: #1e685b;
+  --felt-500: #277d6e;
+
+  /* Walnut & brass table rail */
+  --wood-900: #241409;
+  --wood-800: #3b2210;
+  --wood-700: #59351a;
+  --wood-600: #784b26;
+
+  /* Metal + restrained gold accents */
+  --gold-200: #f8ebca;
+  --gold-300: #f2dca8;
+  --gold-400: #e8c27a;
+  --gold-500: #d4a94f;
+  --gold-600: #a87f2f;
+
+  /* Card & UI surfaces */
+  --ivory-bright: #fffdf8;
+  --ivory: #f8f2e4;
+  --ivory-dim: #e8dec9;
+  --card-border: rgba(24, 34, 31, 0.28);
+  --card-border-legal: #dfb252;
+  --ink: #15201e;
+  --ink-soft: #3a4844;
+  --surface-1: rgba(7, 27, 24, 0.88);
+  --surface-2: rgba(11, 37, 33, 0.94);
+  --surface-3: rgba(18, 50, 44, 0.97);
+  --line-subtle: rgba(232, 194, 122, 0.14);
+  --line: rgba(232, 194, 122, 0.24);
+  --line-strong: rgba(232, 194, 122, 0.48);
+  --border-subtle: var(--line);
+
+  /* Semantic feedback & suit colors */
+  --ok: #5fd0a0;
+  --warn: #f0c05a;
+  --danger: #ef7b6b;
+  --info: #7fc7e8;
+  --red-suit: #bc2f28;
+  --black-suit: #16221f;
+
+  /* Text hierarchy */
+  --text-1: #f5f0e4;
+  --text-2: #d2dcd6;
+  --text-3: #9eb0a9;
+  --text-primary: var(--text-1);
+  --text-muted: var(--text-3);
+
+  /* Font size scale */
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.85rem;
+  --fs-md: 0.95rem;
+  --fs-lg: 1.15rem;
+  --fs-xl: 1.5rem;
+
+  /* Spacing scale */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+
+  /* Radii (plus legacy aliases so all components resolve consistently) */
+  --r-xs: 6px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-xl: 26px;
+  --r-pill: 999px;
+  --radius-sm: var(--r-sm);
+  --radius-md: var(--r-md);
+  --radius-lg: var(--r-lg);
+  --radius-xl: var(--r-xl);
+
+  /* Elevation */
+  --shadow-1: 0 2px 6px rgba(0, 0, 0, 0.32);
+  --shadow-2: 0 10px 28px rgba(0, 0, 0, 0.38);
+  --shadow-3: 0 20px 52px rgba(0, 0, 0, 0.5);
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.85) inset, 0 6px 14px rgba(0, 0, 0, 0.34);
+  --shadow-inset-felt: 0 0 0 1px rgba(0, 0, 0, 0.55) inset, 0 0 56px rgba(0, 0, 0, 0.48) inset;
+
+  /* Motion */
+  --dur-1: 120ms;
+  --dur-2: 220ms;
+  --dur-3: 360ms;
+  --dur-4: 600ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* Table geometry */
+  --card-w: 78px;
+  --card-h: 112px;
+  --card-radius: 9px;
+
+  /* Typography */
+  --font-ui: 'Vazirmatn', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-num: 'Vazirmatn', ui-monospace, 'SF Mono', monospace;
+
+  --focus-ring: 0 0 0 3px rgba(232, 194, 122, 0.58);
+}
+
+/* Cosmetic table themes (client-side preview; inventory is server-authoritative). */
+[data-theme='classic'] {
+  --felt-950: #051815;
+  --felt-900: #092420;
+  --felt-850: #0c2f29;
+  --felt-800: #103b34;
+  --felt-700: #165247;
+  --felt-600: #1e685b;
+}
+[data-theme='noir'] {
+  --felt-950: #0e0f14;
+  --felt-900: #15161e;
+  --felt-850: #1a1c26;
+  --felt-800: #20222e;
+  --felt-700: #2b2e3d;
+  --felt-600: #363a4c;
+}
+[data-theme='sand'] {
+  --felt-950: #23190f;
+  --felt-900: #322415;
+  --felt-850: #3d2c1a;
+  --felt-800: #493620;
+  --felt-700: #5c4529;
+  --felt-600: #6e5432;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-1: 0ms;
+    --dur-2: 0ms;
+    --dur-3: 0ms;
+    --dur-4: 0ms;
+  }
+}
+
+[data-motion='reduced'] {
+  --dur-1: 0ms;
+  --dur-2: 0ms;
+  --dur-3: 0ms;
+  --dur-4: 0ms;
+}
+
+[data-motion='full'] {
+  --dur-1: 120ms;
+  --dur-2: 220ms;
+  --dur-3: 360ms;
+  --dur-4: 600ms;
+}

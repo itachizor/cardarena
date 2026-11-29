@@ -1,0 +1,10 @@
+{
+  "name": "@cardarena/rules-engine",
+  "version": "2.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Pure, deterministic Hokm rules engine (no UI, network, or persistence)",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

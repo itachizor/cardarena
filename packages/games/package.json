@@ -1,0 +1,16 @@
+{
+  "name": "@cardarena/games",
+  "version": "2.2.0",
+  "private": true,
+  "type": "module",
+  "description": "CardArena multi-game platform: shared contract, game registry, and independent rules modules",
+  "exports": {
+    ".": "./src/index.ts",
+    "./shared": "./src/shared/index.ts",
+    "./ids": "./src/shared/game-ids.ts"
+  },
+  "dependencies": {
+    "@cardarena/rules-engine": "*",
+    "@cardarena/ai": "*"
+  }
+}

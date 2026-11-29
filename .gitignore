@@ -1,0 +1,56 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+
+# Runtime data (local dev only); never package local database backups
+data/
+data/backups/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Test / tooling artifacts
+coverage/
+playwright-report/
+test-results/
+.vite/
+.arena/
+logs/
+*.log
+
+# Editor / OS / local CLI metadata
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+.history/
+*.swp
+*.swo
+*~
+.docker/
+.token_seed*
+.sudo_as_admin_successful
+
+# Local archives and exported repository bundles
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.gz
+*.7z
+*.rar
+*.bundle
