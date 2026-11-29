@@ -812,7 +812,7 @@ export const pinochleGame: GameDefinition<PinochleState, PinochleView> = {
         bestMeld = Math.max(bestMeld, scorePinochleMelds(view.hand, s));
       }
       const highCards = view.hand.filter((c) => c.rank === 'A' || c.rank === '10').length;
-      const ceiling = 160 + bestMeld + highCards * 12;
+      const ceiling = bestMeld + 75 + highCards * 12;
       const minBidAct = view.legal.find((a) => a.type === 'contractBid');
       if (minBidAct && Number(minBidAct.bid) <= ceiling) {
         return minBidAct;
@@ -844,6 +844,14 @@ export const pinochleGame: GameDefinition<PinochleState, PinochleView> = {
       cards.sort((a, b) => pinochleRankPower(b) - pinochleRankPower(a));
     } else {
       cards.sort((a, b) => pinochleRankPower(a) - pinochleRankPower(b));
+      const lead = view.trick[0];
+      if (lead && view.trumpSuit) {
+        const trump = view.trumpSuit;
+        const winning = cards.find((card) =>
+          resolvePinochleTrickWinner([...view.trick, { seat, card }], lead.card.suit, trump).seat === seat,
+        );
+        if (winning) return { type: 'playCard', cardId: winning.id };
+      }
     }
     return { type: 'playCard', cardId: (cards[0] ?? view.hand[0]!).id };
   },

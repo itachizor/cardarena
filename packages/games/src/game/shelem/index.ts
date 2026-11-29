@@ -507,7 +507,7 @@ export const shelemGame: GameDefinition<ShelemState, ShelemView> = {
 
     if (view.phase === 'bidding') {
       const highCards = view.hand.filter((c) => c.value >= 12).length;
-      const maxWilling = 100 + highCards * 5;
+      const maxWilling = 90 + highCards * 5;
       const nextBid = view.legal.find((a) => a.type === 'contractBid' && Number(a.bid) <= maxWilling);
       if (nextBid && difficulty !== 'easy') return nextBid;
       return view.legal.find((a) => a.type === 'pass') ?? view.legal[0]!;
@@ -538,7 +538,14 @@ export const shelemGame: GameDefinition<ShelemState, ShelemView> = {
       const currentWinner = resolveShelemTrick(view.trick, view.trumpSuit);
       const partnerSeat = (seat + 2) % 4;
       if (currentWinner === partnerSeat && view.trick.length === 3) {
-        return { type: 'playCard', cardId: cards[0]!.id };
+        const points = cards.reduce((best, card) =>
+          shelemCardPoints(card) > shelemCardPoints(best) ? card : best, cards[0]!);
+        return { type: 'playCard', cardId: points.id };
+      }
+      const trump = view.trumpSuit;
+      if (currentWinner !== partnerSeat) {
+        const winner = cards.find((card) => resolveShelemTrick([...view.trick, { seat, card }], trump) === seat);
+        return { type: 'playCard', cardId: (winner ?? cards[0]!).id };
       }
     }
     return { type: 'playCard', cardId: cards[cards.length - 1]!.id };

@@ -64,3 +64,49 @@ it('awards Pinochle to the higher scorer and gives a successful bidder only the 
   expect(pinochleGame.outcome({ ...settled, scores: [310, 350] })?.winners).toEqual([1]);
   expect(pinochleGame.outcome({ ...settled, scores: [350, 350] })?.winners).toEqual([0]);
 });
+
+it('stops suggesting another stock pass when the Solitaire layout already repeated', () => {
+  const initial = solitaireGame.create({ players: players.slice(0, 1), seed: 1 });
+  const state = {
+    ...initial,
+    stock: [makeCard('hearts', 'Q')],
+    waste: [],
+    tableau: [{ hidden: [], visible: [] }],
+  };
+  expect(solitaireGame.ai(state, 0, 'hard', () => 0.5)).toEqual({ type: 'draw' });
+  const draw = solitaireGame.act(state, 0, { type: 'draw' });
+  if (!draw.ok) throw new Error(draw.error.message);
+  const recycle = solitaireGame.act(draw.value, 0, { type: 'recycle' });
+  if (!recycle.ok) throw new Error(recycle.error.message);
+  expect(solitaireGame.ai(recycle.value, 0, 'hard', () => 0.5)).toBeNull();
+  expect(solitaireGame.legalActions(recycle.value, 0)).toContainEqual({ type: 'draw' });
+});
+
+it('highlights legal Solitaire destinations and disables unavailable empty columns', () => {
+  const initial = solitaireGame.create({ players: players.slice(0, 1), seed: 1 });
+  const state = {
+    ...initial,
+    waste: [makeCard('hearts', 'Q')],
+    tableau: [
+      { hidden: [], visible: [] },
+      { hidden: [], visible: [makeCard('spades', 'K')] },
+    ],
+  };
+  const host = document.createElement('div');
+  const actions: string[] = [];
+  const renderer = new ArenaTableRenderer(host, {
+    onAction: (action) => actions.push(action.type),
+    onLeave: () => undefined,
+  });
+  try {
+    renderer.render(solitaireGame.view(state, 0));
+    host.querySelector<HTMLElement>('[data-testid="solitaire-waste-top"]')!.click();
+    const empty = host.querySelector<HTMLButtonElement>('[data-testid="sol-col-0"] button')!;
+    expect(empty.disabled).toBe(true);
+    empty.click();
+    expect(actions).toEqual([]);
+    expect(host.querySelector('[data-testid="sol-col-1"]')?.classList.contains('sol-col--target')).toBe(true);
+  } finally {
+    renderer.destroy();
+  }
+});

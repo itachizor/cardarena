@@ -1534,6 +1534,12 @@ button.ca-card {
   min-width: 0;
 }
 
+.sol-col--target {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
 .sol-col__backs {
   display: flex;
   flex-direction: column;

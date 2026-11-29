@@ -9,6 +9,12 @@ import { SUITS, suitSymbol } from '@cardarena/games';
 
 export function renderSolitaire(view: SolitaireView, context: GameRendererContext): HTMLElement {
   const src = context.ui.solitaireSource;
+  const moveToColumn = (toCol: number) => view.legal.find((action) =>
+    action.toCol === toCol && (src?.kind === 'waste'
+      ? action.type === 'wasteToTableau'
+      : src?.kind === 'tableau' && action.type === 'tableauToTableau' &&
+        action.fromCol === src.col && action.startIndex === src.index),
+  );
 
   const tryAutoMoveFromWaste = (): void => {
     const toFound = view.legal.find((a) => a.type === 'wasteToFoundation');
@@ -174,8 +180,17 @@ export function renderSolitaire(view: SolitaireView, context: GameRendererContex
   const tableauRow = h(
     'div',
     { class: 'sol-tableau', attrs: { 'data-testid': 'solitaire-tableau' } },
-    view.tableau.map((col, colIndex) =>
-      h('div', { class: 'sol-col', attrs: { 'data-testid': `sol-col-${colIndex}` } }, [
+    view.tableau.map((col, colIndex) => {
+      const move = moveToColumn(colIndex);
+      const playMove = () => {
+        if (!move) return;
+        context.ui.solitaireSource = null;
+        context.callbacks.onAction(move);
+      };
+      return h('div', {
+        class: move ? 'sol-col sol-col--target' : 'sol-col',
+        attrs: { 'data-testid': `sol-col-${colIndex}` },
+      }, [
         col.hiddenCount > 0
           ? h(
               'div',
@@ -201,23 +216,8 @@ export function renderSolitaire(view: SolitaireView, context: GameRendererContex
               'button',
               {
                 class: 'arena-empty-slot arena-empty-slot--btn',
-                attrs: { type: 'button' },
-                on: {
-                  click: () => {
-                    if (src?.kind === 'waste') {
-                      context.ui.solitaireSource = null;
-                      context.callbacks.onAction({ type: 'wasteToTableau', toCol: colIndex });
-                    } else if (src?.kind === 'tableau') {
-                      context.ui.solitaireSource = null;
-                      context.callbacks.onAction({
-                        type: 'tableauToTableau',
-                        fromCol: src.col,
-                        startIndex: src.index,
-                        toCol: colIndex,
-                      });
-                    }
-                  },
-                },
+                attrs: { type: 'button', disabled: !move, 'aria-label': tr('Empty tableau column', 'ستون خالی') },
+                on: { click: playMove },
               },
               ['K'],
             )
@@ -236,30 +236,9 @@ export function renderSolitaire(view: SolitaireView, context: GameRendererContex
                   legal: canMove,
                   selected: src?.kind === 'tableau' && src.col === colIndex && src.index === idx,
                   onClick: () => {
-                    if (src && (src.kind === 'waste' || src.col !== colIndex)) {
-                      if (src.kind === 'waste') {
-                        const move = view.legal.find(
-                          (a) => a.type === 'wasteToTableau' && a.toCol === colIndex,
-                        );
-                        if (move) {
-                          context.ui.solitaireSource = null;
-                          context.callbacks.onAction(move);
-                          return;
-                        }
-                      } else {
-                        const move = view.legal.find(
-                          (a) =>
-                            a.type === 'tableauToTableau' &&
-                            a.fromCol === src.col &&
-                            a.startIndex === src.index &&
-                            a.toCol === colIndex,
-                        );
-                        if (move) {
-                          context.ui.solitaireSource = null;
-                          context.callbacks.onAction(move);
-                          return;
-                        }
-                      }
+                    if (isTop && move) {
+                      playMove();
+                      return;
                     }
                     if (src?.kind === 'tableau' && src.col === colIndex && src.index === idx) {
                       context.ui.solitaireSource = null;
@@ -272,8 +251,8 @@ export function renderSolitaire(view: SolitaireView, context: GameRendererContex
                 });
               }),
             ),
-      ]),
-    ),
+      ]);
+    }),
   );
 
   return h('div', { class: 'arena-board arena-board--solitaire' }, [toolbar, topRow, tableauRow]);

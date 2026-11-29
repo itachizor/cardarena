@@ -28,6 +28,7 @@ interface ClientContext {
   eventCount: number;
   authTimer: NodeJS.Timeout | null;
   queue: Promise<void>;
+  queuedFrames: number;
 }
 
 interface UserSeenState {
@@ -36,6 +37,7 @@ interface UserSeenState {
 }
 
 const MAX_MESSAGE_BYTES = 16 * 1024;
+const MAX_QUEUED_FRAMES = 64;
 const MAX_SEEN_REQUESTS = 200;
 const MAX_TRACKED_SEEN_USERS = 10_000;
 const MAX_TRACKED_UNAUTH_IPS = 10_000;
@@ -204,6 +206,8 @@ export function attachRealtime(deps: RealtimeDeps): { close: () => void } {
       return;
     }
 
+    if (ws.readyState !== WebSocket.OPEN || context.replaced || activeSocketByUser.get(user.id) !== ws) return;
+
     if (hasSeenRequest(user.id, event.requestId)) {
       // Idempotent retry: reply with current state instead of re-applying.
       const room = rooms.getRoomForUser(user.id);
@@ -310,6 +314,7 @@ export function attachRealtime(deps: RealtimeDeps): { close: () => void } {
       eventCount: 0,
       authTimer: null,
       queue: Promise.resolve(),
+      queuedFrames: 0,
     };
     contexts.set(ws, context);
 
@@ -326,18 +331,7 @@ export function attachRealtime(deps: RealtimeDeps): { close: () => void } {
     });
 
     const processFrame = async (data: WebSocket.RawData, isBinary: boolean): Promise<void> => {
-      const now = Date.now();
-      if (now - context.eventWindowStart > EVENT_WINDOW_MS) {
-        context.eventWindowStart = now;
-        context.eventCount = 0;
-      }
-      context.eventCount += 1;
-      if (context.eventCount > config.rateLimits.wsEventsPerWindow) {
-        log.warn('ws.rate_limited', { userId: context.user?.id });
-        sendError(ws, 'RATE_LIMITED', 'Too many messages');
-        ws.close(4008, 'rate limited');
-        return;
-      }
+      if (ws.readyState !== WebSocket.OPEN || context.replaced) return;
       if (isBinary) {
         sendError(ws, 'VALIDATION', 'Binary frames are not supported');
         if (!context.user) {
@@ -385,6 +379,7 @@ export function attachRealtime(deps: RealtimeDeps): { close: () => void } {
           return;
         }
         const authResult = await auth.authenticate(event.payload.token);
+        if (ws.readyState !== WebSocket.OPEN) return;
         if (!authResult) {
           log.warn('ws.auth_failed', { remote: request.socket.remoteAddress });
           sendError(ws, 'NOT_AUTHENTICATED', 'Session is invalid or expired', event.requestId);
@@ -426,10 +421,27 @@ export function attachRealtime(deps: RealtimeDeps): { close: () => void } {
     };
 
     ws.on('message', (data, isBinary) => {
+      if (ws.readyState !== WebSocket.OPEN || context.replaced) return;
+      const now = Date.now();
+      if (now - context.eventWindowStart >= EVENT_WINDOW_MS) {
+        context.eventWindowStart = now;
+        context.eventCount = 0;
+      }
+      context.eventCount += 1;
+      if (context.eventCount > config.rateLimits.wsEventsPerWindow || context.queuedFrames >= MAX_QUEUED_FRAMES) {
+        log.warn('ws.rate_limited', { userId: context.user?.id });
+        sendError(ws, 'RATE_LIMITED', 'Too many messages');
+        ws.close(4008, 'rate limited');
+        return;
+      }
+      context.queuedFrames += 1;
       context.queue = context.queue
         .then(() => processFrame(data, isBinary))
         .catch((error) => {
           log.error('ws.queue_error', { message: (error as Error).message });
+        })
+        .finally(() => {
+          context.queuedFrames -= 1;
         });
     });
 
@@ -469,8 +481,7 @@ export function attachRealtime(deps: RealtimeDeps): { close: () => void } {
   heartbeat.unref?.();
 
   server.on('upgrade', (request, socket, head) => {
-    const url = new URL(request.url ?? '/', `http://${request.headers.host ?? 'localhost'}`);
-    if (url.pathname !== '/ws') {
+    if (request.url?.split('?', 1)[0] !== '/ws') {
       socket.destroy();
       return;
     }

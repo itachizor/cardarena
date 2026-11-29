@@ -483,9 +483,21 @@ export const solitaireGame: GameDefinition<SolitaireState, SolitaireView> = {
     if (flipMove) return flipMove;
     const fromWaste = legal.find((a) => a.type === 'wasteToTableau');
     if (fromWaste) return fromWaste;
-    return legal.find((a) => a.type === 'draw' || a.type === 'recycle')
-      ?? legal.find((a) => a.type === 'tableauToTableau')
-      ?? null;
+    const rearrange = legal.find((a) => a.type === 'tableauToTableau');
+    const stockAction = legal.find((a) => a.type === 'draw' || a.type === 'recycle');
+    const sameCards = (left: readonly Card[], right: readonly Card[]): boolean =>
+      left.length === right.length && left.every((card, index) => card.id === right[index]?.id);
+    // A repeat since the last board move means a complete pass exposed no useful card.
+    for (let i = state.history.length - 1; i >= 0; i -= 1) {
+      const prior = state.history[i]!;
+      if (!SUITS.every((suit) => sameCards(prior.foundations[suit], state.foundations[suit])) ||
+          !state.tableau.every((col, index) => {
+            const previous = prior.tableau[index];
+            return previous && sameCards(col.visible, previous.visible) && col.hidden.length === previous.hidden.length;
+          })) break;
+      if (sameCards(prior.stock, state.stock) && sameCards(prior.waste, state.waste)) return rearrange ?? null;
+    }
+    return stockAction ?? rearrange ?? null;
   },
 
   serialize: (state) => clone(state),
