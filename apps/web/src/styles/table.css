@@ -1534,12 +1534,6 @@ button.ca-card {
   min-width: 0;
 }
 
-.sol-col--target {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
-  border-radius: var(--r-sm);
-}
-
 .sol-col__backs {
   display: flex;
   flex-direction: column;
@@ -2414,8 +2408,7 @@ footer.hand-bar.arena-hand-dock .arena-bid-bar {
   background: linear-gradient(270deg, rgb(232 194 122 / 12%), transparent), var(--surface-1);
 }
 
-.game-screen .card-destination,
-.game-screen .sol-col--target {
+.game-screen :is(.card-destination, .sol-col--target):not(.arena-board--solitaire *) {
   outline: 2px solid var(--gold-400);
   outline-offset: 2px;
   border-radius: var(--r-sm);
@@ -2446,13 +2439,18 @@ footer.hand-bar.arena-hand-dock .arena-bid-bar {
   transition: none;
 }
 
-.sol-drag-target {
-  outline: 2px solid #d9b367;
+.arena-board--solitaire:not(:has(.sol-drag-origin)) .sol-col--target > .sol-col__stack > .ca-card:last-child,
+.arena-board--solitaire:not(:has(.sol-drag-origin)) .sol-col--target > .arena-empty-slot,
+.arena-board--solitaire:not(:has(.sol-drag-origin)) .card-destination > :is(.ca-card, .arena-empty-slot),
+.arena-board--solitaire .sol-drag-target > .sol-col__stack > .ca-card:last-child,
+.arena-board--solitaire .sol-drag-target > :is(.ca-card, .arena-empty-slot) {
+  outline: 1px solid rgb(232 194 122 / 55%);
   outline-offset: 2px;
-  border-radius: 0.75rem;
+  box-shadow: 0 0 10px rgb(232 194 122 / 25%);
 }
 
-.sol-drag-hover {
+.arena-board--solitaire .sol-drag-hover > .sol-col__stack > .ca-card:last-child,
+.arena-board--solitaire .sol-drag-hover > :is(.ca-card, .arena-empty-slot) {
   outline-color: #ffe4a8;
-  background-color: rgb(255 228 168 / 12%);
+  box-shadow: 0 0 14px rgb(232 194 122 / 45%);
 }
