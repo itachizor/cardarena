@@ -1706,13 +1706,13 @@ describe('UI/UX redesign, accessibility & bug fix regressions', () => {
     const cfg = getAiThinkingConfig();
     expect(cfg).toEqual(DEFAULT_AI_THINKING_CONFIG);
     expect(cfg.enabled).toBe(true);
-    expect(cfg.minDelayMs).toBe(2000);
-    expect(cfg.maxDelayMs).toBe(5000);
+    expect(cfg.minDelayMs).toBe(450);
+    expect(cfg.maxDelayMs).toBe(900);
 
     for (const r of [0, 0.25, 0.5, 0.75, 0.999]) {
       const delay = computeAiThinkingDelayMs(() => r);
-      expect(delay).toBeGreaterThanOrEqual(2000);
-      expect(delay).toBeLessThanOrEqual(5000);
+      expect(delay).toBeGreaterThanOrEqual(450);
+      expect(delay).toBeLessThanOrEqual(900);
     }
 
     // Verify fast override when disabled
@@ -1744,8 +1744,8 @@ describe('UI/UX redesign, accessibility & bug fix regressions', () => {
     }
     const thinkingView = session.getView();
     expect(thinkingView.thinkingSeat).not.toBeNull();
-    expect(thinkingView.thinkingDelayMs).toBeGreaterThanOrEqual(2000);
-    expect(thinkingView.thinkingDelayMs).toBeLessThanOrEqual(5000);
+    expect(thinkingView.thinkingDelayMs).toBeGreaterThanOrEqual(450);
+    expect(thinkingView.thinkingDelayMs).toBeLessThanOrEqual(900);
     expect(session.hasPendingTimer()).toBe(true);
 
     const indicator = host.querySelector('[data-testid="ai-thinking-indicator"]');

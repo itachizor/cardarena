@@ -1,3 +1,4 @@
+import { preserveTableFocus } from '../shared/table-focus.js';
 import { h, icon } from '../../../core/dom.js';
 import { n } from '../../../core/format.js';
 import { CATALOGS, suitName, t, type StringKey } from '../../../core/i18n.js';
@@ -122,6 +123,7 @@ export class GameTableView {
 
   private render(): void {
     const { view } = this;
+    const restoreFocus = preserveTableFocus(this.el);
     this.capturePreRenderFlightSources();
     this.clearCardCleanups();
 
@@ -135,6 +137,8 @@ export class GameTableView {
     const hand = this.renderHand();
 
     this.el.replaceChildren(header, stage, hand);
+    restoreFocus();
+    this.layoutHand();
     this.runPostRenderFlights();
     this.attachObserver();
     if (this.fitFrame !== null) cancelAnimationFrame(this.fitFrame);
@@ -884,7 +888,7 @@ export class GameTableView {
 
     const canPlaySelected = Boolean(selectedCard && this.canPlayCardNow(selectedCard.id));
 
-    return h('div', { class: cls, attrs: { 'aria-live': 'polite', 'data-testid': 'turn-hint' } }, [
+    return h('div', { class: cls, attrs: { 'aria-live': 'polite', tabindex: '-1', 'data-testid': 'turn-hint' } }, [
       h('span', { text }),
       extra ? h('span', { class: 'muted small', text: `· ${extra}` }) : null,
       canPlaySelected && selectedCard
@@ -914,7 +918,10 @@ export class GameTableView {
     const hand = this.el.querySelector<HTMLElement>('.hand');
     if (!hand) return;
     const wraps = hand.querySelectorAll<HTMLElement>('.hand__card-wrap');
-    if (wraps.length === 0) return;
+    if (wraps.length <= 1) {
+      hand.style.setProperty('--overlap', '0px');
+      return;
+    }
     const card = wraps[0].querySelector<HTMLElement>('.card');
     const cardWidth = card?.getBoundingClientRect().width ?? 74;
     const available = hand.clientWidth - 16;

@@ -151,8 +151,8 @@ export interface AiThinkingConfig {
 }
 
 export const DEFAULT_AI_THINKING_CONFIG: AiThinkingConfig = {
-  minDelayMs: 2_000,
-  maxDelayMs: 5_000,
+  minDelayMs: 450,
+  maxDelayMs: 900,
   enabled: true,
   reducedMotionDelayMs: 50,
 };

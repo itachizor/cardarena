@@ -2280,8 +2280,8 @@ footer.hand-bar.arena-hand-dock .arena-bid-bar {
 }
 
 .arena-hand--deal-in > .ca-card {
-  animation: arena-card-deal 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(var(--deal-index, 0) * 22ms - var(--deal-elapsed, 0ms));
+  animation: arena-card-deal 340ms var(--ease-out) both;
+  animation-delay: calc(var(--deal-index, 0) * 12ms - var(--deal-elapsed, 0ms));
 }
 
 .arena-board--deal-in .sol-tableau .sol-col .ca-card {
@@ -2293,46 +2293,20 @@ footer.hand-bar.arena-hand-dock .arena-bid-bar {
   0% {
     opacity: 0;
     transform: translateY(58px) rotate(7deg) scale(0.82);
-    filter: saturate(0.7);
   }
   72% {
     opacity: 1;
     transform: translateY(-4px) rotate(-1deg) scale(1.025);
-    filter: saturate(1.05);
   }
   100% {
     opacity: 1;
     transform: translateY(0) rotate(0) scale(1);
-    filter: none;
-  }
-}
-
-.ca-card--legal:not(.ca-card--disabled):not(:hover):not(.ca-card--selected):not(.card--flight-managed):not(.card-flight-clone) {
-  animation: arena-legal-breathe 3.2s ease-in-out infinite;
-}
-
-@keyframes arena-legal-breathe {
-  0%, 100% {
-    box-shadow: 0 0 0 1px rgba(217, 169, 63, 0.32), 0 6px 14px rgba(0, 0, 0, 0.32);
-  }
-  50% {
-    box-shadow: 0 0 0 2px rgba(243, 200, 91, 0.6), 0 9px 20px rgba(0, 0, 0, 0.4);
   }
 }
 
 .seat.arena-seat--active .seat__plate {
   border-color: rgba(243, 200, 91, 0.66);
   box-shadow: 0 0 0 1px rgba(243, 200, 91, 0.14), 0 0 18px rgba(243, 200, 91, 0.12);
-  animation: arena-active-seat-glow 2.5s ease-in-out infinite;
-}
-
-@keyframes arena-active-seat-glow {
-  0%, 100% {
-    box-shadow: 0 0 0 1px rgba(243, 200, 91, 0.12), 0 0 12px rgba(243, 200, 91, 0.08);
-  }
-  50% {
-    box-shadow: 0 0 0 2px rgba(243, 200, 91, 0.24), 0 0 22px rgba(243, 200, 91, 0.2);
-  }
 }
 
 .arena-stage-center .arena-trick-mat.drop-zone--active {
@@ -2384,4 +2358,58 @@ footer.hand-bar.arena-hand-dock .arena-bid-bar {
   .patience-grid {
     grid-template-columns: repeat(min(var(--patience-columns), 7), minmax(0, 1fr));
   }
+}
+
+/* Shared table controls stay legible and responsive across all games. */
+.game-screen .turn-hint {
+  border-inline-start: 3px solid var(--line);
+  border-radius: var(--r-sm);
+  padding-inline: var(--sp-3);
+  background: var(--surface-1);
+}
+
+.game-screen .turn-hint--yours {
+  border-inline-start-color: var(--gold-400);
+  background: linear-gradient(90deg, rgb(232 194 122 / 12%), transparent), var(--surface-1);
+}
+
+.game-screen .turn-hint--warn {
+  border-inline-start-color: var(--warn);
+}
+
+.game-screen :is(button, a):focus-visible,
+.game-screen .turn-hint:focus-visible {
+  outline: 2px solid var(--gold-300);
+  outline-offset: 2px;
+}
+
+.game-screen .table-overlay__panel {
+  box-shadow: var(--shadow-3);
+}
+
+@media (hover: none) {
+  .game-screen .game-header button {
+    min-block-size: 40px;
+  }
+}
+
+.game-screen .game-header {
+  background: linear-gradient(180deg, rgb(21 51 45 / 96%), rgb(8 28 25 / 96%));
+  border-block-end: 1px solid var(--line);
+}
+
+.game-screen :is(.table-stage, .arena-table-stage) .felt-rim {
+  background: linear-gradient(145deg, #956941, #392419 39%, #251611 72%, #725236);
+}
+
+.game-screen .game-header button {
+  touch-action: manipulation;
+}
+
+.game-screen .turn-hint--yours {
+  box-shadow: inset 0 0 0 1px rgb(232 194 122 / 12%);
+}
+
+[dir='rtl'] .game-screen .turn-hint--yours {
+  background: linear-gradient(270deg, rgb(232 194 122 / 12%), transparent), var(--surface-1);
 }

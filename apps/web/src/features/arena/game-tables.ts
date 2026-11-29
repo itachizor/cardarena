@@ -1,3 +1,4 @@
+import { preserveTableFocus } from '../game/shared/table-focus.js';
 /**
  * Shared arena table host: shell, seats, hand interactions, and card-flight state.
  *
@@ -420,7 +421,8 @@ export class ArenaTableRenderer {
 
   render(view: BaseView): void {
     const stateChanged = view.version !== this.lastVersion;
-    this.capturePreRenderFlights();
+    const restoreFocus = preserveTableFocus(this.host);
+    if (stateChanged) this.capturePreRenderFlights();
     this.clearCardCleanups();
     this.cardPlayHandlers.clear();
 
@@ -512,7 +514,7 @@ export class ArenaTableRenderer {
       ]),
       h('div', { class: 'game-header__spacer' }),
       scoreboardEl,
-      h('span', { class: 'trump-chip arena-hud__status', attrs: { 'data-testid': 'arena-status', 'aria-live': 'polite' } }, [
+      h('span', { class: 'trump-chip arena-hud__status', attrs: { 'data-testid': 'arena-status' } }, [
         h('span', { text: formatDigitsInText(loc(view.status)) }),
       ]),
       connBadge,
@@ -739,7 +741,7 @@ export class ArenaTableRenderer {
           'div',
           {
             class: `turn-hint${view.canAct ? ' turn-hint--yours' : ''}`,
-            attrs: { 'aria-live': 'polite', 'data-testid': 'turn-hint' },
+            attrs: { 'aria-live': 'polite', tabindex: '-1', 'data-testid': 'turn-hint' },
           },
           [
             h('span', { text: formatDigitsInText(loc(view.status)) }),
@@ -763,6 +765,7 @@ export class ArenaTableRenderer {
     // Lay out the fan synchronously before measuring flight destinations; the RAF below
     // is still used to catch late font/viewport changes after the frame is painted.
     this.layoutHand();
+    restoreFocus();
     this.runPostRenderFlights(view, stateChanged);
     if (!this.hasRendered) {
       this.hasRendered = true;
