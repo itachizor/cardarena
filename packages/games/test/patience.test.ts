@@ -5,7 +5,7 @@ import { getGame, type GameAction } from '../src/index.js';
 const player = { id: 'solo', name: 'Solo', seat: 0, isBot: false };
 const card = makeCard;
 
-it.each(['aces-up', 'accordion', 'monte-carlo', 'golf-solitaire'])(
+it.each(['aces-up', 'accordion', 'monte-carlo', 'golf-solitaire', 'simple-pairs', 'block-ten', 'take-fourteen', 'doublets', 'the-wish', 'nestor'])(
   '%s reaches a win or a loss in a finite seeded run',
   (id) => {
     const game = getGame(id);
@@ -40,4 +40,35 @@ it('enforces different move rules for the four patience layouts', () => {
     { type: 'removePair', from: 0, to: 6 }, { type: 'removePair', from: 0, to: 4 });
   check('golf-solitaire', { piles: [[card('hearts','K')], [card('clubs','6')]], waste: card('clubs','A') },
     { type: 'takeCard', from: 0 }, { type: 'takeCard', from: 1 });
+});
+
+it('refills Simple Pairs but leaves empty Take Fourteen columns empty', () => {
+  const options = { players: [player], seed: 42 };
+  const simple = getGame('simple-pairs');
+  const sample = simple.create(options);
+  const result = simple.act({ ...sample, piles: [[card('clubs', '2')], [card('spades', '2')]] },
+    0, { type: 'removePair', from: 0, to: 1 });
+  if (!result.ok) throw new Error(result.error.message);
+  expect(result.value.piles).toEqual([[sample.stock[0]], [sample.stock[1]]]);
+  const fourteen = getGame('take-fourteen');
+  const deal = fourteen.create(options);
+  expect(deal.piles.map((pile: unknown[]) => pile.length)).toEqual([5,5,5,5,4,4,4,4,4,4,4,4]);
+  const clear = fourteen.act({ ...deal, piles: [[card('clubs', 'A')], [card('spades', 'K')]] },
+    0, { type: 'removePair', from: 0, to: 1 });
+  if (!clear.ok) throw new Error(clear.error.message);
+  expect(clear.value.piles).toEqual([[], []]);
+  expect(clear.value.phase).toBe('matchOver');
+});
+
+it('deals a stripped Wish pack and never repeats a rank within a Nestor stack', () => {
+  const options = { players: [player], seed: 42 };
+  const wish = getGame('the-wish').create(options);
+  expect(wish.piles).toHaveLength(8);
+  expect(wish.piles.flat().map((card: { value: number }) => card.value).every((rank: number) => rank >= 7)).toBe(true);
+  const nestor = getGame('nestor').create(options);
+  for (const pile of nestor.piles.slice(0,8)) {
+    expect(pile).toHaveLength(6);
+    expect(new Set(pile.map((card: { rank: string }) => card.rank)).size).toBe(6);
+  }
+  expect(nestor.piles.slice(8).map((pile: unknown[]) => pile.length)).toEqual([1,1,1,1]);
 });

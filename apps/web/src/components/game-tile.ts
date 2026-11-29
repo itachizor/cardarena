@@ -459,7 +459,7 @@ export const GAME_BANNER_SVG: Record<string, string> = {
   </svg>`,
 };
 
-for (const id of ['aces-up', 'accordion', 'monte-carlo', 'golf-solitaire']) {
+for (const id of ['aces-up', 'accordion', 'monte-carlo', 'golf-solitaire', 'simple-pairs', 'block-ten', 'take-fourteen', 'doublets', 'the-wish', 'nestor']) {
   GAME_BANNER_SVG[id] = GAME_BANNER_SVG.solitaire;
 }
 

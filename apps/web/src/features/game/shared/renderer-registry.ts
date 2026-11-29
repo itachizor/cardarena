@@ -83,6 +83,12 @@ const renderers: Partial<Record<GameId, GameRenderer>> = {
   'accordion': adaptRenderer(renderPatience),
   'monte-carlo': adaptRenderer(renderPatience),
   'golf-solitaire': adaptRenderer(renderPatience),
+  'simple-pairs': adaptRenderer(renderPatience),
+  'block-ten': adaptRenderer(renderPatience),
+  'take-fourteen': adaptRenderer(renderPatience),
+  'doublets': adaptRenderer(renderPatience),
+  'the-wish': adaptRenderer(renderPatience),
+  'nestor': adaptRenderer(renderPatience),
 };
 
 /** Select a bespoke renderer when one exists; otherwise use the generic board. */

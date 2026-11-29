@@ -1047,7 +1047,7 @@ describe('UI/UX redesign, accessibility & bug fix regressions', () => {
     const expectedTotal = allMeta().length;
     const expectedOnline = allMeta().filter((m) => m.online).length;
     const expectedTeams = allMeta().filter((m) => m.teamPlay).length;
-    expect(expectedTotal).toBe(53);
+    expect(expectedTotal).toBe(59);
     expect(expectedOnline).toBe(44);
     expect(Object.keys(GAME_BANNER_SVG)).toHaveLength(expectedTotal);
     expect(host.querySelectorAll('.game-tile')).toHaveLength(expectedTotal);
@@ -1126,6 +1126,10 @@ describe('UI/UX redesign, accessibility & bug fix regressions', () => {
         isBot: seat > 0,
       }));
       let state = def.create({ players, seed: 42 });
+      // Some patience games can legally deal a board with no opening move.
+      for (let seed = 43; players.length === 1 && def.outcome(state) && seed < 60; seed += 1) {
+        state = def.create({ players, seed });
+      }
       // Advance bots until seat 0 can act
       for (let guard = 0; guard < 12; guard += 1) {
         const v0 = def.view(state, 0);
@@ -2585,6 +2589,10 @@ describe('UI/UX redesign, accessibility & bug fix regressions', () => {
         isBot: seat > 0,
       }));
       let state = def.create({ players, seed: 42 });
+      // Some patience games can legally deal a board with no opening move.
+      for (let seed = 43; players.length === 1 && def.outcome(state) && seed < 60; seed += 1) {
+        state = def.create({ players, seed });
+      }
       for (let guard = 0; guard < 12; guard += 1) {
         if (def.view(state, 0).legal.length > 0) break;
         for (let s = 1; s < players.length; s += 1) {

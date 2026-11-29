@@ -53,6 +53,12 @@ export const GAME_IDS = [
   'accordion',
   'monte-carlo',
   'golf-solitaire',
+  'simple-pairs',
+  'block-ten',
+  'take-fourteen',
+  'doublets',
+  'the-wish',
+  'nestor',
 ] as const;
 
 export type GameId = (typeof GAME_IDS)[number];

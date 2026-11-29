@@ -243,6 +243,12 @@ describe('Game registry & platform contract', () => {
       'accordion',
       'monte-carlo',
       'golf-solitaire',
+      'simple-pairs',
+      'block-ten',
+      'take-fourteen',
+      'doublets',
+      'the-wish',
+      'nestor',
     ]);
     for (const meta of allMeta()) {
       expect(meta.offline).toBe(true);
@@ -1714,7 +1720,7 @@ describe('Batch 6 Games (36–40): Pyramid, TriPeaks, Concentration, Cribbage, P
   it('validates ENABLED_GAMES configuration, defaults to the 10 primary release games, and preserves all registered games', () => {
     resetEnabledGameIds();
     try {
-      expect(registeredGames()).toHaveLength(53);
+      expect(registeredGames()).toHaveLength(59);
       expect(PRIMARY_RELEASE_GAME_IDS).toEqual([
         'hokm',
         'pasur',
@@ -1731,7 +1737,7 @@ describe('Batch 6 Games (36–40): Pyramid, TriPeaks, Concentration, Cribbage, P
       expect(parseEnabledGameIds(undefined)).toEqual(PRIMARY_RELEASE_GAME_IDS);
       expect(parseEnabledGameIds('')).toEqual(PRIMARY_RELEASE_GAME_IDS);
       expect(parseEnabledGameIds('primary')).toEqual(PRIMARY_RELEASE_GAME_IDS);
-      expect(parseEnabledGameIds('all')).toHaveLength(53);
+      expect(parseEnabledGameIds('all')).toHaveLength(59);
       expect(parseEnabledGameIds('hokm, pasur, spades, hokm')).toEqual(['hokm', 'pasur', 'spades']);
 
       expect(() => parseEnabledGameIds('hokm,not-a-game')).toThrow(/unknown game ID/i);
@@ -1748,7 +1754,7 @@ describe('Batch 6 Games (36–40): Pyramid, TriPeaks, Concentration, Cribbage, P
     } finally {
       resetEnabledGameIds();
     }
-    expect(allGames()).toHaveLength(53);
+    expect(allGames()).toHaveLength(59);
   });
 });
 

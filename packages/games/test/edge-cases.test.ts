@@ -366,7 +366,7 @@ describe('Cross-game edge cases & rule enforcement', () => {
 
   it('enforces metadata contracts, player-count bounds, state immutability, serialize/deserialize round-trips, and unseeded CSPRNG entropy across all registered games', () => {
     const games = allGames();
-    expect(games).toHaveLength(53);
+    expect(games).toHaveLength(59);
     const seenIds = new Set<string>();
     const seenOrders = new Set<number>();
 
@@ -396,7 +396,10 @@ describe('Cross-game edge cases & rule enforcement', () => {
 
       // State immutability & serialize/deserialize round-trip at minPlayers
       const players = makePlayers(meta.minPlayers);
-      const state = game.create({ players, seed: 42 });
+      let state = game.create({ players, seed: 42 });
+      for (let seed = 43; players.length === 1 && game.outcome(state) && seed < 60; seed += 1) {
+        state = game.create({ players, seed });
+      }
       const beforeJson = JSON.stringify(state);
       const roundTripped = game.deserialize(game.serialize(state));
       expect(JSON.stringify(roundTripped)).toBe(beforeJson);
