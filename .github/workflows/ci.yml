@@ -59,7 +59,7 @@ jobs:
         run: npm run db:migrate
 
       - name: Run full unit & integration test suite against PostgreSQL
-        run: npm test
+        run: node --expose-gc node_modules/vitest/vitest.mjs run
 
       - name: Build production web bundle
         run: npm run build
