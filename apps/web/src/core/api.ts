@@ -26,6 +26,7 @@ export interface PublicConfig {
   adsEnabled: boolean;
   storeProvider: string | null;
   wsPath: string;
+  enabledGames: string[];
 }
 
 export interface StatsSummary {

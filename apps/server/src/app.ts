@@ -210,7 +210,7 @@ export function createApp(deps: AppDeps): Express {
       const room = rooms.getRoom(String(req.params.code));
       if (!room) throw AppError.notFound('No room with that code');
       const seated = room.seats.some((seat) => seat?.userId === req.auth!.user.id);
-      if (!seated) throw AppError.forbidden('You do not hold a seat in this room');
+      if (!seated) throw new AppError(403, 'NOT_IN_ROOM', 'You do not hold a seat in this room');
       await rooms.leaveRoom(req.auth!.user.id);
       res.status(204).end();
     }),

@@ -1030,7 +1030,7 @@ describe('UI/UX redesign, accessibility & bug fix regressions', () => {
     applySettings(DEFAULT_SETTINGS);
   });
 
-  it('renders bespoke SVG banners, inline search, category filters, and 5 mobile tabs on Home and Collection', () => {
+  it('renders bespoke SVG banners, inline search, category filters, and 5 mobile tabs on Home and Collection', async () => {
     const host = document.createElement('div');
     document.body.appendChild(host);
 
@@ -1096,15 +1096,21 @@ describe('UI/UX redesign, accessibility & bug fix regressions', () => {
         createdAt: new Date().toISOString(),
       },
     });
-    lobbyScreen(host);
-    expect(host.textContent).toContain(`${expectedOnline} online games`);
+    const configSpy = vi.spyOn(api, 'config').mockResolvedValue({
+      version: '2.2.0', paymentsEnabled: false, matchmakingEnabled: false,
+      adsEnabled: false, storeProvider: null, wsPath: '/ws', enabledGames: ['hokm', 'pasur', 'solitaire'],
+    });
+    const cleanupLobby = lobbyScreen(host);
+    await vi.waitFor(() => expect(host.textContent).toContain('2 online games'));
     const lobbyOptions = Array.from(
       host.querySelectorAll<HTMLOptionElement>('[data-testid="room-game-select"] option'),
     ).map((opt) => opt.value);
-    expect(lobbyOptions).toHaveLength(expectedOnline);
+    expect(lobbyOptions).toEqual(['hokm', 'pasur']);
     expect(lobbyOptions).not.toContain('solitaire');
     expect(lobbyOptions).not.toContain('pyramid');
     expect(lobbyOptions).not.toContain('tripeaks');
+    cleanupLobby();
+    configSpy.mockRestore();
     myRoomsSpy.mockRestore();
     setSession(null);
 

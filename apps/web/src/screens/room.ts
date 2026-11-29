@@ -46,7 +46,6 @@ export function roomScreen(host: HTMLElement, ctx: { params: Record<string, stri
   let disposed = false;
   let table: GameTableView | null = null;
   let multiRenderer: ArenaTableRenderer | null = null;
-  let loading = true;
   let lastView: PlayerView | null = null;
 
   const clearPendingTimer = () => {
@@ -67,7 +66,6 @@ export function roomScreen(host: HTMLElement, ctx: { params: Record<string, stri
       if (nextRoom.status === 'closed') {
         room = null;
         view = null;
-        loading = false;
         pending = false;
         clearPendingTimer();
         fatal = t('lobby.error.ROOM_NOT_FOUND');
@@ -87,7 +85,6 @@ export function roomScreen(host: HTMLElement, ctx: { params: Record<string, stri
       }
       room = nextRoom;
       view = nextView;
-      loading = false;
       pending = false;
       clearPendingTimer();
       fatal = null;
@@ -102,7 +99,6 @@ export function roomScreen(host: HTMLElement, ctx: { params: Record<string, stri
       if (errorCode === 'ROOM_NOT_FOUND') {
         room = null;
         view = null;
-        loading = false;
         fatal = t('lobby.error.ROOM_NOT_FOUND');
         renderError();
         return;
@@ -192,10 +188,12 @@ export function roomScreen(host: HTMLElement, ctx: { params: Record<string, stri
       try {
         await api.leaveRoom(code);
       } catch (err) {
-        if (!disposed && err instanceof ApiError && err.code === 'NETWORK') {
-          toast(t('lobby.error.NETWORK'), 'danger');
+        const code = err instanceof ApiError ? err.code : 'NETWORK';
+        // A previous attempt may have removed the seat before its response was lost.
+        if (code !== 'NOT_FOUND' && code !== 'NOT_IN_ROOM') {
+          if (!disposed) toast(t(ERROR_KEYS[code] ?? 'common.error.body'), 'danger');
+          return;
         }
-        // A missing seat or transient network failure still tears down local room state and exits.
       }
       clearPendingTimer();
       client.close();
@@ -508,13 +506,18 @@ export function roomScreen(host: HTMLElement, ctx: { params: Record<string, stri
   }
 
   function renderError(): void {
-    if (!loading && room) return;
     host.replaceChildren(
       shell({
         content: h('div', { class: 'narrow panel panel--pad stack', style: { 'text-align': 'center' } }, [
           h('h1', { class: 'screen-title', text: t('common.error') }),
           h('p', { class: 'muted', text: fatal ?? t('common.error.body') }),
           h('div', { class: 'row', style: { 'justify-content': 'center' } }, [
+            h('button', {
+              class: 'btn btn--ghost',
+              attrs: { type: 'button' },
+              on: { click: () => navigate(`/room/${code}`) },
+              text: t('common.retry'),
+            }),
             h('button', {
               class: 'btn btn--primary',
               attrs: { type: 'button', 'data-testid': 'room-error-back' },
@@ -530,10 +533,11 @@ export function roomScreen(host: HTMLElement, ctx: { params: Record<string, stri
 
   function render(): void {
     if (disposed) return;
-    if (!room) {
-      if (fatal) renderError();
+    if (fatal && !view) {
+      renderError();
       return;
     }
+    if (!room) return;
     if (room.status === 'playing' || room.status === 'finished') {
       waitingBuilt = false;
       if (view) renderTable();
@@ -554,7 +558,6 @@ export function roomScreen(host: HTMLElement, ctx: { params: Record<string, stri
   }
 
   unlockAudio();
-  render(); // loading state below
   host.replaceChildren(
     shell({
       content: h('div', { class: 'stack' }, [
@@ -570,7 +573,6 @@ export function roomScreen(host: HTMLElement, ctx: { params: Record<string, stri
       const { room: fetched } = await api.room(code);
       if (disposed) return;
       if (fetched.status === 'closed') {
-        loading = false;
         fatal = t('lobby.error.ROOM_NOT_FOUND');
         renderError();
         return;
@@ -578,12 +580,10 @@ export function roomScreen(host: HTMLElement, ctx: { params: Record<string, stri
       if (!room) {
         room = fetched;
       }
-      loading = false;
       client.connect(getToken()!);
       render();
     } catch (error) {
       if (disposed) return;
-      loading = false;
       const errCode = error instanceof ApiError ? error.code : 'NETWORK';
       fatal = t(ERROR_KEYS[errCode] ?? 'common.error.body');
       renderError();

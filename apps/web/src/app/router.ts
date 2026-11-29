@@ -109,9 +109,14 @@ function render(): void {
     const match = path.match(route.pattern);
     if (!match) continue;
     const params: Record<string, string> = {};
-    route.keys.forEach((key, index) => {
-      params[key] = decodeURIComponent(match[index + 1] ?? '');
-    });
+    try {
+      route.keys.forEach((key, index) => {
+        params[key] = decodeURIComponent(match[index + 1] ?? '');
+      });
+    } catch (error) {
+      if (error instanceof URIError) break;
+      throw error;
+    }
     try {
       currentCleanup = route.screen(host, { params, query, path });
     } catch (error) {

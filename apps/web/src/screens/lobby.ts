@@ -28,7 +28,8 @@ export function lobbyScreen(host: HTMLElement): () => void {
 
   const hashQuery = window.location.hash.includes('?') ? window.location.hash.split('?')[1] : '';
   const initialGame = new URLSearchParams(hashQuery).get('game') ?? 'hokm';
-  let selectedGame = onlineGames().some((g) => g.meta.id === initialGame) ? initialGame : 'hokm';
+  const gameCount = h('span', { class: 'badge badge--ok' });
+  const gameNotice = h('div', { class: 'muted small', attrs: { role: 'status' } });
 
   let busy = false;
   let disposed = false;
@@ -41,35 +42,48 @@ export function lobbyScreen(host: HTMLElement): () => void {
       class: 'select',
       attrs: { 'aria-label': tr('Select game for private room', 'انتخاب بازی برای اتاق خصوصی'), 'data-testid': 'room-game-select' },
     },
-    onlineGames().map((g) =>
+  );
+  gameSelect.disabled = true;
+
+  function showAvailableGames(enabledGames: string[]): void {
+    const enabled = new Set(enabledGames);
+    const games = onlineGames().filter((game) => enabled.has(game.meta.id));
+    gameSelect.replaceChildren(...games.map((g) =>
       h('option', {
-        attrs: { value: g.meta.id, ...(g.meta.id === selectedGame ? { selected: 'selected' } : {}) },
+        attrs: { value: g.meta.id },
         text: `${lang === 'fa' ? g.meta.name.fa : g.meta.name.en} (${g.meta.minPlayers === g.meta.maxPlayers ? `${n(g.meta.maxPlayers)}${tr('P', ' نفر')}` : `${n(g.meta.minPlayers)}–${n(g.meta.maxPlayers)}${tr('P', ' نفر')}`})`,
       }),
-    ),
-  ) as HTMLSelectElement;
-  gameSelect.value = selectedGame;
-  gameSelect.addEventListener('change', () => {
-    selectedGame = gameSelect.value;
-  });
+    ));
+    if (games.some((game) => game.meta.id === initialGame)) gameSelect.value = initialGame;
+    gameCount.textContent = tr(`${games.length} online games`, `${n(games.length)} بازی آنلاین`);
+    gameNotice.hidden = games.length > 0;
+    gameNotice.textContent = tr('No online games are enabled.', 'هیچ بازی آنلاینی فعال نیست.');
+    gameSelect.disabled = games.length === 0;
+    createButton.disabled = gameSelect.disabled;
+  }
 
   const createButton = h(
     'button',
     {
       class: 'btn btn--primary',
-      attrs: { type: 'button', 'data-testid': 'create-room' },
+      attrs: { type: 'button', disabled: true, 'data-testid': 'create-room' },
       on: {
         click: async () => {
-          if (busy || disposed) return;
+          if (busy || disposed || gameSelect.disabled) return;
           busy = true;
           errorBox.hidden = true;
           try {
-            const { room } = await api.createRoom(selectedGame);
+            const { room } = await api.createRoom(gameSelect.value);
             if (!disposed) navigate(`/room/${room.code}`);
           } catch (error) {
             if (disposed) return;
             const code = error instanceof ApiError ? error.code : 'NETWORK';
-            errorBox.textContent = t(ERROR_KEYS[code] ?? 'common.error.body');
+            if (code === 'GAME_DISABLED') {
+              errorBox.textContent = tr('This game is no longer enabled.', 'این بازی دیگر فعال نیست.');
+              void loadAvailableGames();
+            } else {
+              errorBox.textContent = t(ERROR_KEYS[code] ?? 'common.error.body');
+            }
             errorBox.hidden = false;
           } finally {
             busy = false;
@@ -193,14 +207,12 @@ export function lobbyScreen(host: HTMLElement): () => void {
               h('h2', { class: 'settings-row__title', text: t('lobby.create') }),
               h('p', { class: 'muted small', text: t('lobby.create.body') }),
             ]),
-            h('span', {
-              class: 'badge badge--ok',
-              text: tr(`${onlineGames().length} online games`, `${n(onlineGames().length)} بازی آنلاین`),
-            }),
+            gameCount,
           ]),
           h('div', { class: 'field' }, [
             h('label', { text: tr('Game for this room', 'بازی این اتاق') }),
             gameSelect,
+            gameNotice,
           ]),
           createButton,
         ]),
@@ -237,7 +249,33 @@ export function lobbyScreen(host: HTMLElement): () => void {
     ]),
   ]);
 
+  async function loadAvailableGames(): Promise<void> {
+    gameSelect.disabled = true;
+    createButton.disabled = true;
+    gameNotice.hidden = false;
+    gameNotice.textContent = tr('Loading available games…', 'در حال بارگذاری بازی‌های در دسترس…');
+    try {
+      const { enabledGames } = await api.config();
+      if (!disposed) showAvailableGames(enabledGames);
+    } catch {
+      if (disposed) return;
+      gameSelect.replaceChildren();
+      gameCount.textContent = '';
+      gameNotice.hidden = false;
+      gameNotice.replaceChildren(
+        h('span', { text: t('lobby.error.NETWORK') }),
+        h('button', {
+          class: 'btn btn--ghost btn--sm',
+          attrs: { type: 'button' },
+          on: { click: () => void loadAvailableGames() },
+          text: t('common.retry'),
+        }),
+      );
+    }
+  }
+
   host.replaceChildren(shell({ content, active: 'online' }));
+  void loadAvailableGames();
 
   void (async () => {
     try {
