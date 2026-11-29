@@ -23,7 +23,7 @@ export interface TableUiMemory {
   selectedTableIds: Set<string>;
   selectedTargetSeat: number | null;
   pendingWildCardId: string | null;
-  solitaireSource: { kind: 'waste' } | { kind: 'tableau'; col: number; index: number } | null;
+  solitaireSource: { kind: 'foundation'; suit: string } | { kind: 'waste' } | { kind: 'tableau'; col: number; index: number } | null;
   freecellSource:
     | { kind: 'freeCell'; cellIndex: number }
     | { kind: 'tableau'; col: number; index: number }

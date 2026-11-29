@@ -179,18 +179,18 @@ export const solitaireGame: GameDefinition<SolitaireState, SolitaireView> = {
     if (seat !== 0 || state.phase === 'matchOver') return [];
     const actions: GameAction[] = [];
 
-    const wasteTop = state.waste[state.waste.length - 1];
-    if (wasteTop) {
-      if (canMoveToFoundation(wasteTop, state.foundations[wasteTop.suit], wasteTop.suit)) {
-        actions.push({ type: 'wasteToFoundation' });
+    const wasteMoves = (card: Card): GameAction[] => {
+      const moves: GameAction[] = [];
+      if (canMoveToFoundation(card, state.foundations[card.suit], card.suit)) {
+        moves.push({ type: 'wasteToFoundation' });
       }
       state.tableau.forEach((col, toCol) => {
-        const dest = col.visible[col.visible.length - 1];
-        if (canStackOnTableau(wasteTop, dest)) {
-          actions.push({ type: 'wasteToTableau', toCol });
-        }
+        if (canStackOnTableau(card, col.visible.at(-1))) moves.push({ type: 'wasteToTableau', toCol });
       });
-    }
+      return moves;
+    };
+    const wasteTop = state.waste.at(-1);
+    if (wasteTop) actions.push(...wasteMoves(wasteTop));
 
     state.tableau.forEach((col, fromCol) => {
       const top = col.visible[col.visible.length - 1];
@@ -209,9 +209,27 @@ export const solitaireGame: GameDefinition<SolitaireState, SolitaireView> = {
       });
     });
 
-    if (state.stock.length > 0) actions.push({ type: 'draw' });
-    else if (state.waste.length > 0) actions.push({ type: 'recycle' });
+    // Check the current pass and the next complete pass, respecting draw-three groups.
+    // Without a board move, further recycles expose the same cards in the same order.
+    const exposesMove = (cards: readonly Card[]) => {
+      for (let end = Math.min(state.drawCount, cards.length); end > 0; end = Math.min(end + state.drawCount, cards.length)) {
+        if (wasteMoves(cards[end - 1]!).length) return true;
+        if (end === cards.length) break;
+      }
+      return false;
+    };
+    const canAdvance = actions.length > 0 || exposesMove(state.stock) ||
+      exposesMove([...state.waste, ...state.stock]);
+    if (canAdvance && state.stock.length > 0) actions.push({ type: 'draw' });
+    else if (canAdvance && state.waste.length > 0) actions.push({ type: 'recycle' });
 
+    for (const suit of SUITS) {
+      const top = state.foundations[suit].at(-1);
+      if (!top) continue;
+      state.tableau.forEach((col, toCol) => {
+        if (canStackOnTableau(top, col.visible.at(-1))) actions.push({ type: 'foundationToTableau', suit, toCol });
+      });
+    }
     if (state.history.length > 0) actions.push({ type: 'undo' });
     actions.push({ type: 'restart' }, { type: 'pass' });
     return actions;

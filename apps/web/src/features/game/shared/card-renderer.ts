@@ -8,6 +8,7 @@ import { tr } from './i18n.js';
 const COURT_RANKS = new Set(['J', 'Q', 'K']);
 export interface CardRenderOptions {
   readonly selected?: boolean;
+  readonly destination?: boolean;
   readonly legal?: boolean;
   readonly disabled?: boolean;
   readonly compact?: boolean;
@@ -29,6 +30,7 @@ export function renderCardFace(card: Card, opts: CardRenderOptions = {}): HTMLEl
     isCourt ? 'ca-card--court' : '',
     isAce ? 'ca-card--ace' : '',
     opts.selected ? 'ca-card--selected' : '',
+    opts.destination ? 'card-destination' : '',
     opts.legal ? 'ca-card--legal' : '',
     opts.disabled ? 'ca-card--disabled' : '',
     opts.compact ? 'ca-card--compact' : '',

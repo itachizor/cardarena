@@ -99,3 +99,12 @@ it('only lets the player finish TriPeaks when there are no playable cards and st
   if (!end.ok) throw new Error(end.error.message);
   expect(game.outcome(end.value)?.winners).toEqual([]);
 });
+
+it('identifies a blocked Klondike board without treating an emptying stock as progress', () => {
+  const game = getGame('solitaire');
+  const state = game.create({ players: [player], seed: 8 });
+  const blocked = { ...state, tableau: [{ visible: [card('spades', '4')], hidden: [] }], stock: [card('hearts', '8')], waste: [] };
+  expect(game.legalActions(blocked, 0).map((action: GameAction) => action.type)).toEqual(['restart', 'pass']);
+  const withMoveAfterDraw = { ...blocked, stock: [card('hearts', '3')] };
+  expect(game.legalActions(withMoveAfterDraw, 0)).toContainEqual({ type: 'draw' });
+});

@@ -2413,3 +2413,11 @@ footer.hand-bar.arena-hand-dock .arena-bid-bar {
 [dir='rtl'] .game-screen .turn-hint--yours {
   background: linear-gradient(270deg, rgb(232 194 122 / 12%), transparent), var(--surface-1);
 }
+
+.game-screen .card-destination,
+.game-screen .sol-col--target {
+  outline: 2px solid var(--gold-400);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+  box-shadow: inset 0 0 0 2px rgb(232 194 122 / 18%);
+}

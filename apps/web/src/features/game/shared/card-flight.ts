@@ -570,22 +570,16 @@ export class CardFlightAnimator {
 
     const scaleX = Math.max(0.45, Math.min(1.45, sourceRect.width / destRect.width));
     const scaleY = Math.max(0.45, Math.min(1.45, sourceRect.height / destRect.height));
-    const midX = dx * 0.38;
-    const midY = dy * 0.38 - 14;
-    const tiltDeg = Math.max(-9, Math.min(9, -dx * 0.035));
     const fromTransform =
-      `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) ` +
-      `scale(${scaleX.toFixed(3)}, ${scaleY.toFixed(3)}) rotate(${tiltDeg.toFixed(2)}deg)`;
-    const midTransform =
-      `translate(${midX.toFixed(1)}px, ${midY.toFixed(1)}px) ` +
-      `scale(1.06, 1.06) rotate(${(tiltDeg * 0.35).toFixed(2)}deg)`;
-    const toTransform = 'translate(0px, 0px) scale(1, 1) rotate(0deg)';
+      `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) ` +
+      `scale(${scaleX.toFixed(3)}, ${scaleY.toFixed(3)})`;
+    const toTransform = 'translate3d(0, 0, 0) scale(1, 1)';
 
     // Suppress the destination's own entry keyframe only after a valid flight is confirmed.
     destEl.classList.add('card--flight-managed');
     destEl.style.visibility = 'hidden';
     clone.style.transform = reduced ? 'scale(0.98)' : fromTransform;
-    clone.style.opacity = reduced ? '0.72' : '0.94';
+    clone.style.opacity = reduced ? '0.72' : '1';
     document.body.appendChild(clone);
 
     const active: ActiveFlight = {
@@ -607,8 +601,7 @@ export class CardFlightAnimator {
               { opacity: 1, transform: 'scale(1)' },
             ]
           : [
-              { transform: fromTransform, opacity: 0.94, offset: 0 },
-              { transform: midTransform, opacity: 1, offset: 0.55 },
+              { transform: fromTransform, opacity: 1, offset: 0 },
               { transform: toTransform, opacity: 1, offset: 1 },
             ];
         active.animation = clone.animate(frames, {

@@ -107,7 +107,7 @@ export function renderSpiderSolitaire(view: SpiderView, context: GameRendererCon
     'div',
     { class: 'sol-tableau', attrs: { 'data-testid': 'spider-tableau' } },
     view.tableau.map((col, colIndex) =>
-      h('div', { class: 'sol-col', attrs: { 'data-testid': `spider-col-${colIndex}` } }, [
+      h('div', { class: src && view.legal.some((a) => a.type === 'tableauToTableau' && a.fromCol === src.col && a.startIndex === src.index && a.toCol === colIndex) ? 'sol-col card-destination' : 'sol-col', attrs: { 'data-testid': `spider-col-${colIndex}` } }, [
         col.hiddenCount > 0
           ? h(
               'div',

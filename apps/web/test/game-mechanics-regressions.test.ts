@@ -1,3 +1,4 @@
+import { MultiOfflineSession } from '../src/features/arena/offline-runner.js';
 // @vitest-environment jsdom
 import { expect, it } from 'vitest';
 import { makeCard } from '@cardarena/rules-engine';
@@ -65,21 +66,22 @@ it('awards Pinochle to the higher scorer and gives a successful bidder only the 
   expect(pinochleGame.outcome({ ...settled, scores: [350, 350] })?.winners).toEqual([0]);
 });
 
-it('stops suggesting another stock pass when the Solitaire layout already repeated', () => {
-  const initial = solitaireGame.create({ players: players.slice(0, 1), seed: 1 });
-  const state = {
-    ...initial,
-    stock: [makeCard('hearts', 'Q')],
-    waste: [],
-    tableau: [{ hidden: [], visible: [] }],
-  };
-  expect(solitaireGame.ai(state, 0, 'hard', () => 0.5)).toEqual({ type: 'draw' });
-  const draw = solitaireGame.act(state, 0, { type: 'draw' });
-  if (!draw.ok) throw new Error(draw.error.message);
-  const recycle = solitaireGame.act(draw.value, 0, { type: 'recycle' });
-  if (!recycle.ok) throw new Error(recycle.error.message);
-  expect(solitaireGame.ai(recycle.value, 0, 'hard', () => 0.5)).toBeNull();
-  expect(solitaireGame.legalActions(recycle.value, 0)).toContainEqual({ type: 'draw' });
+it('automatically finishes a Klondike deal when drawing cannot expose any playable card', () => {
+  const session = new MultiOfflineSession({ gameId: 'solitaire', seed: 1 });
+  const state = session.getRawState() as ReturnType<typeof solitaireGame.create>;
+  const blocked = { ...state, stock: [makeCard('hearts', 'Q')], waste: [], tableau: [{ hidden: [], visible: [] }] };
+  const restored = MultiOfflineSession.fromPersisted({
+    schemaVersion: 2, userId: null, sessionId: 'blocked-test', gameId: 'solitaire',
+    playerCount: 1, difficulty: 'hard', aiSeed: 1, updatedAt: Date.now(),
+    resultRecorded: false, serializedState: blocked,
+  }, blocked);
+  const stop = restored.subscribe((view) => {
+    expect(view.phase).toBe('matchOver');
+    expect(view.outcome?.winners).toEqual([]);
+  });
+  stop();
+  restored.dispose();
+  session.dispose();
 });
 
 it('highlights legal Solitaire destinations and disables unavailable empty columns', () => {

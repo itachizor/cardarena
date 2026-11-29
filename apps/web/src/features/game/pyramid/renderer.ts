@@ -64,6 +64,7 @@ export function renderPyramid(view: PyramidView, context: GameRendererContext): 
         return renderCardFace(card, {
           compact: true,
           selected: selectedCard?.id === card.id,
+          destination: canPairWithSelected,
           legal: exposed && (pyramidCardValue(card) === 13 || canPairWithSelected || !selectedCard),
           disabled: !exposed,
           badge: exposed ? `${pyramidCardValue(card)}` : undefined,
@@ -93,6 +94,7 @@ export function renderPyramid(view: PyramidView, context: GameRendererContext): 
         ? renderCardFace(view.discardTop, {
             compact: true,
             selected: selectedCard?.id === view.discardTop.id,
+            destination: Boolean(selectedCard && selectedCard.id !== view.discardTop.id && pyramidCardValue(selectedCard) + pyramidCardValue(view.discardTop) === 13),
             legal: true,
             badge: `${pyramidCardValue(view.discardTop)}`,
             testId: `pyramid-waste-${view.discardTop.id}`,

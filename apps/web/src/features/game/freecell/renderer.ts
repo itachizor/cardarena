@@ -9,6 +9,12 @@ import { SUITS, suitSymbol } from '@cardarena/games';
 
 export function renderFreeCell(view: FreeCellView, context: GameRendererContext): HTMLElement {
   const src = context.ui.freecellSource;
+  const selectedMoves = view.legal.filter((a) => src?.kind === 'freeCell'
+    ? a.type.startsWith('freeCellTo') && a.cellIndex === src.cellIndex
+    : src?.kind === 'tableau' && a.fromCol === src.col && (a.type === 'tableauToTableau'
+      ? a.startIndex === src.index : src.index === (view.tableau[src.col]?.length ?? 0) - 1));
+  const selectedCard = src?.kind === 'freeCell' ? view.freeCells[src.cellIndex]
+    : src?.kind === 'tableau' ? view.tableau[src.col]?.[src.index] : undefined;
 
   const toolbar = h('div', { class: 'arena-strip', attrs: { 'data-testid': 'freecell-toolbar' } }, [
     renderFinishDeal(view, context),
@@ -107,17 +113,12 @@ export function renderFreeCell(view: FreeCellView, context: GameRendererContext)
         h(
           'div',
           {
-            class: 'arena-pile',
+            class: selectedMoves.some((a) => a.type === 'tableauToFreeCell' && a.cellIndex === cellIdx) ? 'arena-pile card-destination' : 'arena-pile',
             attrs: { 'data-testid': `freecell-slot-${cellIdx}` },
             on: {
               click: () => {
                 if (!card && src?.kind === 'tableau') {
-                  const move = view.legal.find(
-                    (a) =>
-                      a.type === 'tableauToFreeCell' &&
-                      a.fromCol === src.col &&
-                      a.cellIndex === cellIdx,
-                  );
+                  const move = selectedMoves.find((a) => a.type === 'tableauToFreeCell' && a.cellIndex === cellIdx);
                   if (move) {
                     context.ui.freecellSource = null;
                     context.callbacks.onAction(move);
@@ -170,10 +171,11 @@ export function renderFreeCell(view: FreeCellView, context: GameRendererContext)
         return h(
           'div',
           {
-            class: 'arena-pile',
+            class: selectedCard?.suit === suit && selectedMoves.some((a) => a.type.endsWith('ToFoundation')) ? 'arena-pile card-destination' : 'arena-pile',
             attrs: { 'data-testid': `freecell-foundation-${suit}` },
             on: {
               click: () => {
+                if (selectedCard?.suit !== suit || !selectedMoves.some((a) => a.type.endsWith('ToFoundation'))) return;
                 if (src?.kind === 'freeCell') {
                   const move = view.legal.find(
                     (a) => a.type === 'freeCellToFoundation' && a.cellIndex === src.cellIndex,
@@ -212,7 +214,7 @@ export function renderFreeCell(view: FreeCellView, context: GameRendererContext)
     'div',
     { class: 'sol-tableau', attrs: { 'data-testid': 'freecell-tableau' } },
     view.tableau.map((col, colIndex) =>
-      h('div', { class: 'sol-col', attrs: { 'data-testid': `freecell-col-${colIndex}` } }, [
+      h('div', { class: selectedMoves.some((a) => a.toCol === colIndex) ? 'sol-col card-destination' : 'sol-col', attrs: { 'data-testid': `freecell-col-${colIndex}` } }, [
         col.length === 0
           ? h(
               'button',

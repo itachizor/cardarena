@@ -13,6 +13,7 @@ export function renderSolitaire(view: SolitaireView, context: GameRendererContex
   const moveToColumn = (toCol: number) => view.legal.find((action) =>
     action.toCol === toCol && (src?.kind === 'waste'
       ? action.type === 'wasteToTableau'
+      : src?.kind === 'foundation' ? action.type === 'foundationToTableau' && action.suit === src.suit
       : src?.kind === 'tableau' && action.type === 'tableauToTableau' &&
         action.fromCol === src.col && action.startIndex === src.index),
   );
@@ -109,10 +110,10 @@ export function renderSolitaire(view: SolitaireView, context: GameRendererContex
       h('div', { class: 'arena-pile' }, [
         h('span', { class: 'arena-pile__label', text: `${tr('Stock', 'دسته')} (${n(view.stockCount)})` }),
         view.stockCount > 0
-          ? renderCardBack(String(view.stockCount), () => {
+          ? renderCardBack(String(view.stockCount), view.legal.some((a) => a.type === 'draw') ? () => {
               context.ui.solitaireSource = null;
               context.callbacks.onAction({ type: 'draw' });
-            })
+            } : undefined)
           : h(
               'button',
               {
@@ -161,18 +162,23 @@ export function renderSolitaire(view: SolitaireView, context: GameRendererContex
         return h(
           'div',
           {
-            class: 'arena-pile',
+            class: move ? 'arena-pile card-destination' : 'arena-pile',
             attrs: { 'data-testid': 'solitaire-foundation-' + suit },
-            on: move ? {
+            on: {
               click: () => {
-                context.ui.solitaireSource = null;
-                context.callbacks.onAction(move);
+                if (move) {
+                  context.ui.solitaireSource = null;
+                  context.callbacks.onAction(move);
+                } else if (!src || src.kind === 'foundation') {
+                  context.ui.solitaireSource = src?.suit !== suit && view.legal.some((a) => a.type === 'foundationToTableau' && a.suit === suit) ? { kind: 'foundation', suit } : null;
+                  context.render(view);
+                }
               },
-            } : undefined,
+            },
           },
           [
             h('span', { class: 'arena-pile__label', text: `${suitSymbol(suit)} (${n(pile.length)}/${n(13)})` }),
-            top ? renderCardFace(top, { compact: true }) : h('div', { class: 'arena-empty-slot', text: suitSymbol(suit) }),
+            top ? renderCardFace(top, { compact: true, selected: src?.kind === 'foundation' && src.suit === suit }) : h('div', { class: 'arena-empty-slot', text: suitSymbol(suit) }),
           ],
         );
       }),

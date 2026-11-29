@@ -48,11 +48,13 @@ export function renderPatience(view: PatienceView, context: GameRendererContext)
       class: 'patience-grid',
       style: { '--patience-columns': String(view.columns) },
     }, view.piles.map((pile, index) => {
+      const destination = from >= 0 && moves.some((move) => (move.from === from && move.to === index) ||
+        (move.type === 'removePair' && move.to === from && move.from === index));
       const legal = moves.some((move) => move.from === index ||
         (move.from === from && move.to === index) || (move.type === 'removePair' && move.to === index));
       return h('button', {
-        class: 'btn btn--ghost btn--sm', style: { minWidth: '0', padding: '2px', flexDirection: 'column' },
-        attrs: { type: 'button', disabled: !legal, 'aria-pressed': index === from, 'data-testid': 'patience-pile-' + index,
+        class: destination ? 'btn btn--ghost btn--sm card-destination' : 'btn btn--ghost btn--sm', style: { minWidth: '0', padding: '2px', flexDirection: 'column' },
+        attrs: { type: 'button', disabled: !legal, 'aria-pressed': index === from, 'data-card-id': pile.top?.id, 'data-testid': 'patience-pile-' + index,
           'aria-label': (pile.top ? pile.top.rank + ' ' + pile.top.suit : tr('Empty slot', 'خانهٔ خالی')) + ' ' + n(index + 1) },
         on: { click: () => select(index) },
       }, [

@@ -297,6 +297,7 @@ export class MultiOfflineSession {
     if (!this.disposed && this.timer === null) {
       this.scheduleBotsIfNeeded();
     }
+    if (this.finishBlockedDeal()) this.saveToStorage();
     listener(this.getView());
     return () => {
       this.listeners.delete(listener);
@@ -352,6 +353,7 @@ export class MultiOfflineSession {
     ) {
       this.options = { ...(this.options ?? {}), suitCount: action.suitCount };
     }
+    this.finishBlockedDeal();
     this.playFeedbackFor(action, result.events);
     this.checkCompletion();
     this.saveToStorage();
@@ -382,6 +384,19 @@ export class MultiOfflineSession {
       return;
     }
     playCue('play');
+  }
+
+  private finishBlockedDeal(): boolean {
+    if (this.playerCount !== 1 || this.disposed) return false;
+    const def = getGame(this.gameId);
+    const legal = def.legalActions(this.state, 0);
+    if (!legal.some((action) => action.type === 'pass') ||
+        legal.some((action) => !['pass', 'undo', 'restart', 'setDrawCount', 'setSuitCount'].includes(action.type))) return false;
+    const result = def.act(this.state, 0, { type: 'pass' });
+    if (!result.ok) return false;
+    this.state = result.value;
+    this.checkCompletion();
+    return true;
   }
 
   private checkCompletion(): void {
