@@ -299,9 +299,21 @@ async function checkOverflow(page, label) {
           }
           return null;
         }
-        // Dedicated custom table renderers (Games 41..49):
+        if (document.querySelector('[data-testid="match-over-overlay"]')) return 'already-finished';
+        // Dedicated table controls.
         const customBtn = document.querySelector(
           [
+            '[data-testid="gin-draw-stock"]:not([disabled])',
+            '[data-testid="thirtyone-draw-stock"]:not([disabled])',
+            '[data-testid^="golf-swap-discard-"]:not([disabled])',
+            '[data-testid^="old-maid-slot-"]:not([disabled])',
+            '[data-testid="baccarat-controls"] button:not([disabled]), [data-testid="red-dog-controls"] button:not([disabled])',
+            '[data-testid="pyramid-draw-stock"]:not([disabled])',
+            '[data-testid="tripeaks-draw-stock"]:not([disabled])',
+            '[data-testid^="memory-slot-"]:not([disabled])',
+            '[data-testid="patience-help-move"]:not([disabled])',
+            '[data-testid="action-draw"]:not([disabled])',
+            '[data-testid="maumau-draw-btn"]:not([disabled]), [data-testid="maumau-pass-btn"]:not([disabled])',
             '[data-testid="holdem-check"]:not([disabled])',
             '[data-testid="holdem-call"]:not([disabled])',
             '[data-testid="holdem-fold"]:not([disabled])',
@@ -326,6 +338,10 @@ async function checkOverflow(page, label) {
         );
         if (customBtn instanceof HTMLElement) {
           return clickAndCheck(customBtn, `${gameId}-custom-btn`);
+        }
+        if (gameId === 'red-dog') {
+          const play = document.querySelector('.arena-board button.btn--primary:not([disabled])');
+          if (play instanceof HTMLElement) return clickAndCheck(play, 'red-dog-action');
         }
         const customLegalCard = document.querySelector('[data-testid="player-hand"] .ca-card--legal');
         if (customLegalCard instanceof HTMLElement) {
