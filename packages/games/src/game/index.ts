@@ -1,3 +1,4 @@
+import { patienceGames } from './patience/index.js';
 /**
  * Per-game modules and the canonical game catalog.
  *
@@ -105,6 +106,8 @@ export * from './spider-solitaire/index.js';
 export * from './uno/index.js';
 
 /** All game definitions, in stable registration order. */
+export type { PatienceView } from './patience/index.js';
+
 export const GAME_DEFINITIONS = [
   hokmGame,
   pasurGame,
@@ -155,4 +158,5 @@ export const GAME_DEFINITIONS = [
   freecellGame,
   spiderSolitaireGame,
   unoGame,
+  ...patienceGames,
 ] as const;

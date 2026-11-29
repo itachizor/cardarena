@@ -49,6 +49,10 @@ export const GAME_IDS = [
   'freecell',
   'spider-solitaire',
   'uno',
+  'aces-up',
+  'accordion',
+  'monte-carlo',
+  'golf-solitaire',
 ] as const;
 
 export type GameId = (typeof GAME_IDS)[number];

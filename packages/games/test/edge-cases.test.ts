@@ -364,9 +364,9 @@ describe('Cross-game edge cases & rule enforcement', () => {
     expect(solLegal.some((a) => a.type === 'tableauToTableau' && a.fromCol === 0)).toBe(false);
   });
 
-  it('enforces metadata contracts, player-count bounds, state immutability, serialize/deserialize round-trips, and unseeded CSPRNG entropy across all 49 registered games', () => {
+  it('enforces metadata contracts, player-count bounds, state immutability, serialize/deserialize round-trips, and unseeded CSPRNG entropy across all registered games', () => {
     const games = allGames();
-    expect(games).toHaveLength(49);
+    expect(games).toHaveLength(53);
     const seenIds = new Set<string>();
     const seenOrders = new Set<number>();
 

@@ -1,3 +1,4 @@
+import { renderPatience } from './patience-renderer.js';
 import type { BaseView, GameId } from '@cardarena/games';
 import type { GameRendererContext } from './renderer-context.js';
 import { renderUniversalArenaSurface } from './universal-renderer.js';
@@ -78,6 +79,10 @@ const renderers: Partial<Record<GameId, GameRenderer>> = {
   'freecell': adaptRenderer(renderFreeCell),
   'spider-solitaire': adaptRenderer(renderSpiderSolitaire),
   'uno': adaptRenderer(renderUno),
+  'aces-up': adaptRenderer(renderPatience),
+  'accordion': adaptRenderer(renderPatience),
+  'monte-carlo': adaptRenderer(renderPatience),
+  'golf-solitaire': adaptRenderer(renderPatience),
 };
 
 /** Select a bespoke renderer when one exists; otherwise use the generic board. */

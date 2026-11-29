@@ -459,6 +459,11 @@ export const GAME_BANNER_SVG: Record<string, string> = {
   </svg>`,
 };
 
+for (const id of ['aces-up', 'accordion', 'monte-carlo', 'golf-solitaire']) {
+  GAME_BANNER_SVG[id] = GAME_BANNER_SVG.solitaire;
+}
+
+
 export function quickLaunchOffline(meta: GameMeta): void {
   unlockAudio();
   playCue('deal');

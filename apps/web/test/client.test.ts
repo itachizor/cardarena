@@ -1047,7 +1047,7 @@ describe('UI/UX redesign, accessibility & bug fix regressions', () => {
     const expectedTotal = allMeta().length;
     const expectedOnline = allMeta().filter((m) => m.online).length;
     const expectedTeams = allMeta().filter((m) => m.teamPlay).length;
-    expect(expectedTotal).toBe(49);
+    expect(expectedTotal).toBe(53);
     expect(expectedOnline).toBe(44);
     expect(Object.keys(GAME_BANNER_SVG)).toHaveLength(expectedTotal);
     expect(host.querySelectorAll('.game-tile')).toHaveLength(expectedTotal);
@@ -2538,7 +2538,7 @@ describe('UI/UX redesign, accessibility & bug fix regressions', () => {
     resetAiThinkingConfig();
   });
 
-  it('executes a genuine DOM-driven interactive move and advances real game state across all 49 registered games', () => {
+  it('executes a genuine DOM-driven interactive move and advances real game state across all registered games', () => {
     setAiThinkingConfig({ enabled: false });
     const host = document.createElement('div');
     document.body.appendChild(host);

@@ -7,11 +7,11 @@ the offline single-player tables and the authoritative online multiplayer
 server backed by **PostgreSQL** (`pg` connection pool) with **verifiable
 cryptographic shuffle commitments** (`cardarena-deal-commitment-v1`).
 
-> **Current code map:** The active 49-game ID list is `packages/games/src/shared/game-ids.ts`, and rules are isolated under `packages/games/src/game/<game-id>/`. Start with [`docs/game-module-guide.md`](docs/game-module-guide.md) for the current source layout and add-a-game checklist, and [`docs/auth-admin.md`](docs/auth-admin.md) for authentication and administrator setup. Use [`docs/pre-release-checklist.fa.md`](docs/pre-release-checklist.fa.md) for current release gates and verification status. [`docs/games-catalog-2.1.md`](docs/games-catalog-2.1.md) remains the historical design specification for the first 40 games.
+> **Current code map:** The active 53-game ID list is `packages/games/src/shared/game-ids.ts`, and rules are isolated under `packages/games/src/game/<game-id>/`. Start with [`docs/game-module-guide.md`](docs/game-module-guide.md) for the current source layout and add-a-game checklist, and [`docs/auth-admin.md`](docs/auth-admin.md) for authentication and administrator setup. Use [`docs/pre-release-checklist.fa.md`](docs/pre-release-checklist.fa.md) for current release gates and verification status. [`docs/games-catalog-2.1.md`](docs/games-catalog-2.1.md) remains the historical design specification for the first 40 games.
 
 ---
 
-## 1. Supported Games (49 Playable Games)
+## 1. Supported Games (53 Playable Games)
 
 | # | Game ID | English Name | Persian Name | Players | Teams | Online Rooms |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -64,8 +64,12 @@ cryptographic shuffle commitments** (`cardarena-deal-commitment-v1`).
 | 47 | `freecell` | **FreeCell** | فری‌سل (سلول آزاد) | 1 | Solo | Offline solo |
 | 48 | `spider-solitaire` | **Spider Solitaire** | پاسور عنکبوتی (اسپایدر) | 1 | Solo | Offline solo |
 | 49 | `uno` | **Chroma Clash (UNO)** | کروما کلش (اونو) | 2–4 | Free-for-all | Yes |
+| 50 | `aces-up` | **Aces Up** | چهار آس | 1 | Solo | Offline solo |
+| 51 | `accordion` | **Accordion** | آکاردئون | 1 | Solo | Offline solo |
+| 52 | `monte-carlo` | **Monte Carlo** | مونت کارلو | 1 | Solo | Offline solo |
+| 53 | `golf-solitaire` | **Golf Solitaire** | گلف تک‌نفره | 1 | Solo | Offline solo |
 
-The original design catalog remains documented in [`docs/game-rules.md`](docs/game-rules.md) (Games 1–10) and [`docs/games-catalog-2.1.md`](docs/games-catalog-2.1.md) (Games 11–40). Current rules and metadata for all 49 games live in `packages/games/src/game/<game-id>/index.ts`.
+The original design catalog remains documented in [`docs/game-rules.md`](docs/game-rules.md) (Games 1–10) and [`docs/games-catalog-2.1.md`](docs/games-catalog-2.1.md) (Games 11–40). Current rules and metadata for the original 49 games live in `packages/games/src/game/<game-id>/index.ts`. See [Traditional patience expansion](docs/patience-expansion.md) for the four new solo games and their rules references.
 
 ---
 
@@ -73,7 +77,7 @@ The original design catalog remains documented in [`docs/game-rules.md`](docs/ga
 
 | Capability | Status | Details |
 | --- | --- | --- |
-| **49 Card Games & Rules Engines** | **Implemented; unit-tested** | `@cardarena/games` + `@cardarena/rules-engine` — deterministic, seedable, zero UI/IO coupling, information-safe per-seat `view(state, seat)` projection across the registry. Latest unit run: 227 tests passed. |
+| **53 Card Games & Rules Engines** | **Implemented; unit-tested** | `@cardarena/games` + `@cardarena/rules-engine` — deterministic, seedable, zero UI/IO coupling, information-safe per-seat `view(state, seat)` projection across the registry. Latest unit run: 227 tests passed. |
 | **Information-Safe AI Bots** | **Implemented; unit-tested** | `easy`, `medium`, and `hard` bots across the registered games; bots use the public + own-seat projection (`view(state, seat)`) rather than unrevealed deck cards or opponent hands. |
 | **Card Selection, Double-Tap, Drag & Flight** | **Implemented; client-unit tested** | Single-tap select, configurable double-tap/double-click play (`DoubleTapTracker`), Pointer Events drag-to-center with drop-zone highlighting, snap-back on cancel/invalid drop (`pointercancel` & `lostpointercapture` safe), and `CardFlightAnimator` from player/opponent seats to the table. JSDOM is not real-browser/device verification. |
 | **Leave Match & Confirmation Modal** | **Implemented; client-unit tested** | Accessible focus-trapped `confirmModal` (`Escape`, backdrop click, Cancel, Confirm) with in-flight duplicate-click guards, clean timer/WebSocket disposal, and direct exit after match completion. |

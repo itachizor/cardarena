@@ -2372,3 +2372,16 @@ footer.hand-bar.arena-hand-dock .arena-bid-bar {
     animation: none !important;
   }
 }
+
+.patience-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--patience-columns), minmax(0, 1fr));
+  gap: 4px;
+  direction: ltr;
+}
+
+@media (max-width: 600px) {
+  .patience-grid {
+    grid-template-columns: repeat(min(var(--patience-columns), 7), minmax(0, 1fr));
+  }
+}
