@@ -323,12 +323,6 @@ export class ArenaTableRenderer {
           opts.onPlay();
         }
       },
-      onDragStart: () => {
-        if (!canPlay) return;
-        this.tapTracker.setSelected(card.id);
-        this.ui.selectedHandId = card.id;
-        this.updateHandSelectionDom();
-      },
       onDragCommit: (releaseRect) => {
         if (!this.tapTracker.markPlayed(card.id)) return;
         this.flight.recordSourceRect(card.id, releaseRect);

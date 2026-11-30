@@ -333,6 +333,8 @@ export function attachCardDragAndTap(options: CardInteractionBindingOptions): vo
     }
 
     if (!dragging) {
+      // The browser emits a click after this same pointer gesture.
+      suppressClickUntil = Date.now() + 180;
       if (canInteract()) {
         const rect = cardEl.getBoundingClientRect();
         onTapActivate('pointer', rect);
@@ -431,7 +433,7 @@ export function attachCardDragAndTap(options: CardInteractionBindingOptions): vo
   });
 
   cardEl.addEventListener('click', (event: MouseEvent) => {
-    if (Date.now() < suppressClickUntil) {
+    if (event.detail !== 0 && Date.now() < suppressClickUntil) {
       event.preventDefault();
       event.stopPropagation();
       return;

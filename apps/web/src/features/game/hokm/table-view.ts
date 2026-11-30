@@ -724,12 +724,6 @@ export class GameTableView {
         canDrag: () => !this.meta.pending && this.pendingCardId === null,
         getDropZone: () => this.el.querySelector<HTMLElement>('[data-drop-zone="table-center"]'),
         onTapActivate: (source, sourceRect) => this.handleCardTap(card, source, sourceRect),
-        onDragStart: () => {
-          if (!this.canPlayCardNow(card.id)) return;
-          this.tapTracker.setSelected(card.id);
-          this.selected = card.id;
-          this.updateSelectionDom();
-        },
         onDragCommit: (releaseRect) => this.handleCardDragDrop(card, releaseRect),
         registerCleanup: (cleanup) => this.cardCleanups.push(cleanup),
       });
