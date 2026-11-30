@@ -267,6 +267,23 @@ describe('Cross-game edge cases & rule enforcement', () => {
     expect(aiAction).toEqual({ type: 'drawDiscard' });
   });
 
+  it('Rummy: scores a blocked round after the stock has been recycled twice', () => {
+    const state = {
+      ...rummyGame.create({ players: makePlayers(2), seed: 65 }),
+      turn: 0,
+      stock: [],
+      stockRecycles: 2,
+      discard: [makeCard('spades', '9'), makeCard('hearts', '7')],
+      hands: [[makeCard('clubs', '2')], [makeCard('clubs', '5')]],
+    };
+    expect(rummyGame.legalActions(state, 0)).toEqual([{ type: 'pass' }, { type: 'drawDiscard' }]);
+    expect(rummyGame.act(state, 0, { type: 'drawStock' }).ok).toBe(false);
+    expect(rummyGame.ai(state, 0, 'medium', () => 0.5)).toEqual({ type: 'pass' });
+    const ended = applyOrThrow(rummyGame, state, 0, { type: 'pass' });
+    expect(ended.phase).toBe('roundOver');
+    expect(ended.scores).toEqual([3, 0]);
+  });
+
   it('Crazy Eights: resolves blocked round by lowest hand value instead of infinite passing when stock is exhausted', () => {
     let state = crazyEightsGame.create({ players: makePlayers(2), seed: 71, targetScore: 50 });
     state = {

@@ -1,3 +1,4 @@
+import { bindBoardCardMoves } from '../shared/board-card-moves.js';
 import { renderFinishDeal } from '../shared/finish-deal.js';
 import { h } from '../../../core/dom.js';
 import { n } from '../../../core/format.js';
@@ -207,5 +208,17 @@ export function renderSpiderSolitaire(view: SpiderView, context: GameRendererCon
     ),
   );
 
-  return h('div', { class: 'arena-board arena-board--solitaire' }, [toolbar, tableauRow]);
+  const board = h('div', { class: 'arena-board arena-board--solitaire' }, [toolbar, tableauRow]);
+  const columns = Array.from(tableauRow.children) as HTMLElement[];
+  bindBoardCardMoves(board, context, tableauRow.querySelectorAll<HTMLElement>('[data-card-id]'), function* (card) {
+    const col = columns.findIndex((column) => column.contains(card));
+    const index = Array.from(card.parentElement!.children).indexOf(card);
+    for (const move of view.legal) {
+      if (move.type !== 'tableauToTableau' || move.fromCol !== col || move.startIndex !== index) continue;
+      const target = columns[Number(move.toCol)];
+      if (target) yield [target, move] as const;
+    }
+  }, () => { context.ui.spiderSource = null; });
+
+  return board;
 }

@@ -42,6 +42,7 @@ export interface RenderInteractiveHandCardOptions {
   readonly verb?: 'play' | 'discard';
   readonly onPlay: () => void;
   readonly onSelect?: () => void;
+  readonly dropTarget?: () => HTMLElement | null;
 }
 
 export interface CardPlayHandler {

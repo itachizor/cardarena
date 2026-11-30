@@ -74,6 +74,12 @@ export function renderDurak(view: DurakView, context: GameRendererContext): HTML
       return context.renderInteractiveHandCard(card, {
         legal: isLegal,
         disabled: !isLegal,
+        dropTarget: () => {
+          const attack = view.bout.find((pair) => !pair.defense)?.attack;
+          return attack
+            ? center.querySelector<HTMLElement>(`[data-testid="durak-attack-${attack.id}"]`)
+            : center;
+        },
         onPlay: () => context.callbacks.onAction({ type: 'playCard', cardId: card.id }),
       });
     }),

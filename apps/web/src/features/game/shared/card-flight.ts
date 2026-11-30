@@ -138,6 +138,7 @@ export interface CardInteractionBindingOptions {
   readonly cardEl: HTMLElement;
   readonly cardId: string;
   readonly canInteract: () => boolean;
+  readonly canDrag?: () => boolean;
   readonly getDropZone: () => HTMLElement | null;
   readonly onTapActivate: (source: 'pointer' | 'click' | 'keyboard', sourceRect: DOMRect) => void;
   readonly onDragStart?: (cardId: string) => void;
@@ -177,6 +178,7 @@ function stripTestAttributes(root: HTMLElement): void {
 export function attachCardDragAndTap(options: CardInteractionBindingOptions): void {
   const { cardEl, cardId, canInteract, getDropZone, onTapActivate, onDragStart, onDragCommit, onDragCancel, registerCleanup } =
     options;
+  const canDrag = options.canDrag ?? canInteract;
 
   let activePointerId: number | null = null;
   let startX = 0;
@@ -194,6 +196,7 @@ export function attachCardDragAndTap(options: CardInteractionBindingOptions): vo
     const zone = getDropZone();
     if (!zone) return;
     zone.classList.toggle('drop-zone--active', active);
+    zone.classList.toggle('drop-zone--available', dragging && canInteract());
     if (active) {
       zone.setAttribute('data-drop-active', 'true');
     } else {
@@ -286,7 +289,7 @@ export function attachCardDragAndTap(options: CardInteractionBindingOptions): vo
 
   const onPointerMove = (event: PointerEvent) => {
     if (activePointerId === null || event.pointerId !== activePointerId) return;
-    if (!canInteract()) {
+    if (!canDrag()) {
       cancelActiveDrag();
       return;
     }
@@ -309,12 +312,9 @@ export function attachCardDragAndTap(options: CardInteractionBindingOptions): vo
       event.preventDefault();
     }
 
-    const tilt = Math.max(-8, Math.min(8, dx * 0.06));
-    // Keep pointer motion on the compositor: changing fixed-position left/top every
-    // pointer event forced layout and made drag animation stutter on busy tables.
-    ghost.style.transform = `translate3d(${dx}px, ${dy}px, 0px) scale(1.06) rotate(${tilt.toFixed(2)}deg)`;
+    ghost.style.transform = `translate3d(${dx}px, ${dy}px, 0px)`;
 
-    const overZone = isPointOverDropZone(event.clientX, event.clientY, getDropZone());
+    const overZone = canInteract() && isPointOverDropZone(event.clientX, event.clientY, getDropZone());
     setDropZoneActive(overZone);
     ghost.classList.toggle('card-drag-ghost--over-target', overZone);
   };
@@ -394,7 +394,7 @@ export function attachCardDragAndTap(options: CardInteractionBindingOptions): vo
   cardEl.addEventListener('pointerdown', (event: PointerEvent) => {
     if (event.isPrimary === false) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
-    if (!canInteract()) return;
+    if (!canDrag()) return;
 
     removeGhostImmediate();
     activePointerId = event.pointerId;
@@ -451,9 +451,9 @@ export function attachCardDragAndTap(options: CardInteractionBindingOptions): vo
 
   registerCleanup(() => {
     detachWindowListeners();
-    removeGhostImmediate();
     activePointerId = null;
     dragging = false;
+    removeGhostImmediate();
   });
 }
 

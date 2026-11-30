@@ -17,7 +17,7 @@ export function renderSevens(view: SevensView, context: GameRendererContext): HT
     SUITS.map((suit: Suit) => {
       const lane = view.lanes[suit];
       const extremes = laneExtremeCards(suit, lane);
-      return h('div', { class: 'arena-lane' }, [
+      return h('div', { class: 'arena-lane', attrs: { 'data-lane-suit': suit } }, [
         h('div', { class: 'arena-lane__suit', text: `${suitSymbol(suit)} ${suitName(suit, getActiveLang())}` }),
         h('div', { class: 'arena-lane__slots' }, [
           extremes.low
@@ -42,6 +42,10 @@ export function renderSevens(view: SevensView, context: GameRendererContext): HT
       return context.renderInteractiveHandCard(card, {
         legal: isLegal,
         disabled: !isLegal,
+        dropTarget: () => {
+          const slots = lanesBoard.querySelector(`[data-lane-suit="${card.suit}"] .arena-lane__slots`);
+          return slots?.children[card.value < 7 ? 0 : card.value === 7 ? 1 : 2] as HTMLElement | undefined ?? null;
+        },
         onPlay: () => context.callbacks.onAction({ type: 'play', cardId: card.id }),
       });
     }),

@@ -11,6 +11,7 @@ export interface CardRenderOptions {
   readonly destination?: boolean;
   readonly legal?: boolean;
   readonly disabled?: boolean;
+  readonly unavailable?: boolean;
   readonly compact?: boolean;
   readonly interactive?: boolean;
   readonly testId?: string;
@@ -32,7 +33,7 @@ export function renderCardFace(card: Card, opts: CardRenderOptions = {}): HTMLEl
     opts.selected ? 'ca-card--selected' : '',
     opts.destination ? 'card-destination' : '',
     opts.legal ? 'ca-card--legal' : '',
-    opts.disabled ? 'ca-card--disabled' : '',
+    opts.disabled || opts.unavailable ? 'ca-card--disabled' : '',
     opts.compact ? 'ca-card--compact' : '',
   ]
     .filter(Boolean)
@@ -48,6 +49,7 @@ export function renderCardFace(card: Card, opts: CardRenderOptions = {}): HTMLEl
       attrs: {
         ...(isButton ? { type: 'button', 'aria-pressed': String(Boolean(opts.selected)) } : {}),
         ...(opts.disabled && isButton ? { disabled: true } : {}),
+        ...(opts.unavailable && isButton ? { 'aria-disabled': 'true', tabindex: '-1' } : {}),
         'data-card-id': card.id,
         'data-rank': card.rank,
         'data-suit': card.suit,

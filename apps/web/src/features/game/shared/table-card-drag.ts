@@ -1,4 +1,4 @@
-export function bindSolitaireDrag(
+export function bindTableCardDrag(
   card: HTMLElement,
   stack: readonly HTMLElement[],
   destinations: ReadonlyMap<HTMLElement, () => void>,

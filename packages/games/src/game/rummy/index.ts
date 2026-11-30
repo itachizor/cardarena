@@ -93,6 +93,8 @@ export interface RummyState {
   readonly step: 'draw' | 'play';
   readonly stock: readonly Card[];
   readonly discard: readonly Card[];
+  readonly stockRecycles?: number;
+  readonly endedByStock?: boolean;
   readonly hands: readonly (readonly Card[])[];
   readonly melds: readonly RummyMeld[];
   readonly drawnFromDiscardId: string | null;
@@ -262,6 +264,32 @@ function dealRummyRound(
   };
 }
 
+// The third exhaustion allows the next player to decline the discard and score the round.
+function canDrawRummyStock(state: RummyState): boolean {
+  return state.stock.length > 0 || ((state.stockRecycles ?? 0) < 2 && state.discard.length > 1);
+}
+
+function canEndRummyRound(state: RummyState): boolean {
+  return state.stock.length === 0 && ((state.stockRecycles ?? 0) >= 2 || state.discard.length === 0);
+}
+
+function finishExhaustedRummyRound(state: RummyState): RummyState {
+  const deadwood = state.hands.map((hand) => hand.reduce((total, card) => total + highPoints(card), 0));
+  const lowest = Math.min(...deadwood);
+  const winners = deadwood.filter((points) => points === lowest).length;
+  const award = Math.floor(deadwood.reduce((total, points) => total + points - lowest, 0) / winners);
+  const scores = state.scores.map((score, seat) => score + (deadwood[seat] === lowest ? award : 0));
+  return {
+    ...state,
+    version: state.version + 1,
+    phase: Math.max(...scores) >= state.targetScore ? 'matchOver' : 'roundOver',
+    scores,
+    lastWinner: winners === 1 ? deadwood.indexOf(lowest) : null,
+    lastPointsAwarded: award,
+    endedByStock: true,
+  };
+}
+
 function finishIfOut(state: RummyState, seat: number, hands: readonly (readonly Card[])[]): RummyState | null {
   if (hands[seat].length > 0) return null;
   let points = 0;
@@ -305,9 +333,8 @@ export const rummyGame: GameDefinition<RummyState, RummyView> = {
     if (state.turn !== seat) return [];
     if (state.step === 'draw') {
       const actions: GameAction[] = [];
-      if (state.stock.length > 0 || state.discard.length > 1) {
-        actions.push({ type: 'drawStock' });
-      }
+      if (canDrawRummyStock(state)) actions.push({ type: 'drawStock' });
+      else if (canEndRummyRound(state)) actions.push({ type: 'pass' });
       if (state.discard.length > 0) actions.push({ type: 'drawDiscard' });
       return actions;
     }
@@ -350,12 +377,20 @@ export const rummyGame: GameDefinition<RummyState, RummyView> = {
     if (state.phase !== 'playing') return fail('WRONG_PHASE', 'Round is not active');
     if (state.turn !== seat) return fail('NOT_YOUR_TURN', 'Wait for your turn');
 
+    if (action.type === 'pass') {
+      if (state.step !== 'draw' || !canEndRummyRound(state)) {
+        return fail('STOCK_AVAILABLE', 'You can only end the round when no stock can be drawn');
+      }
+      return ok(finishExhaustedRummyRound(state));
+    }
+
     if (action.type === 'drawStock') {
       if (state.step !== 'draw') return fail('ALREADY_DREW', 'You have already drawn this turn');
       let stock = state.stock.slice();
       let discard = state.discard.slice();
+      const stockRecycles = (state.stockRecycles ?? 0) + (stock.length === 0 ? 1 : 0);
       if (stock.length === 0) {
-        if (discard.length <= 1) return fail('NO_CARDS_TO_DRAW', 'Neither stock nor discard can be recycled');
+        if (!canDrawRummyStock(state)) return fail('NO_CARDS_TO_DRAW', 'Neither stock nor discard can be recycled');
         const top = discard.pop()!;
         stock = discard;
         discard = [top];
@@ -366,6 +401,7 @@ export const rummyGame: GameDefinition<RummyState, RummyView> = {
         ...state,
         version: state.version + 1,
         step: 'play',
+        stockRecycles,
         stock,
         discard,
         hands,
@@ -488,7 +524,9 @@ export const rummyGame: GameDefinition<RummyState, RummyView> = {
       state.phase === 'matchOver'
         ? this.outcome(state)!.summary
         : state.phase === 'roundOver'
-          ? {
+          ? state.endedByStock
+            ? { en: 'Stock exhausted. Round scored by remaining cards.', fa: 'دستهٔ ذخیره تمام شد. امتیاز دست با کارت‌های باقی‌مانده حساب شد.' }
+            : {
               en: `${state.players[state.lastWinner ?? 0]?.name ?? 'Player'} went out (+${state.lastPointsAwarded})`,
               fa: `${state.players[state.lastWinner ?? 0]?.name ?? ''} دست را خالی کرد (+${state.lastPointsAwarded})`,
             }
@@ -545,10 +583,6 @@ export const rummyGame: GameDefinition<RummyState, RummyView> = {
     const hand = v.hand;
 
     if (v.step === 'draw') {
-      const canDrawStock = v.stockCount > 0 || v.discardCount > 1;
-      if (!canDrawStock) {
-        return v.discardCount > 0 ? { type: 'drawDiscard' } : null;
-      }
       const top = v.discardTop;
       if (top && difficulty !== 'easy') {
         const before = findHandMelds(hand).length;
@@ -556,7 +590,7 @@ export const rummyGame: GameDefinition<RummyState, RummyView> = {
         const laysOff = v.melds.some((m) => canLayOff(m, top));
         if (after > before || laysOff) return { type: 'drawDiscard' };
       }
-      return { type: 'drawStock' };
+      return v.legal.find((action) => action.type === 'drawStock' || action.type === 'pass') ?? v.legal[0] ?? null;
     }
 
     // Play step: meld any complete sets/runs first, then lay off, then discard highest deadwood.

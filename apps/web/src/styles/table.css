@@ -1718,16 +1718,9 @@ button.ca-card {
   transition: box-shadow 150ms ease, border-color 150ms ease, background-color 150ms ease;
 }
 
-.table-center.drop-zone--active {
-  border-radius: 36% / 34%;
-  box-shadow: 0 0 0 2px var(--gold-400), 0 0 32px rgba(230, 193, 90, 0.32), inset 0 0 24px rgba(230, 193, 90, 0.16);
-  background: radial-gradient(circle, rgba(230, 193, 90, 0.18), transparent 68%);
-}
 
-[data-drop-zone="table-center"].drop-zone--active:not(.table-center) {
-  box-shadow: 0 0 0 2px var(--gold-400), 0 0 28px rgba(230, 193, 90, 0.28);
-  border-color: var(--gold-400) !important;
-}
+
+
 
 /* ==========================================================================
    CardArena 3.0 — Unified Hokm Oval Felt Stage, Perimeter Seats & Hand Dock
@@ -2303,11 +2296,7 @@ footer.hand-bar.arena-hand-dock .arena-bid-bar {
   box-shadow: 0 0 0 1px rgba(243, 200, 91, 0.14), 0 0 18px rgba(243, 200, 91, 0.12);
 }
 
-.arena-stage-center .arena-trick-mat.drop-zone--active {
-  border-radius: 36% / 34%;
-  background: radial-gradient(ellipse, rgba(243, 200, 91, 0.2), transparent 70%) !important;
-  box-shadow: 0 0 0 2px rgba(243, 200, 91, 0.8), 0 0 32px rgba(243, 200, 91, 0.32), inset 0 0 24px rgba(243, 200, 91, 0.16) !important;
-}
+
 
 .trick-collect-showcase--animate .trick-collect-showcase__cards .arena-trick-play {
   animation: arena-trick-gather-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -2453,4 +2442,40 @@ footer.hand-bar.arena-hand-dock .arena-bid-bar {
 .arena-board--solitaire .sol-drag-hover > :is(.ca-card, .arena-empty-slot) {
   outline-color: #ffe4a8;
   box-shadow: 0 0 14px rgb(232 194 122 / 45%);
+}
+
+.card-move-board .sol-drag-target:is([data-card-id], .arena-empty-slot),
+.card-move-board .sol-drag-target > .ca-card:last-child {
+  outline: 1px solid rgb(232 194 122 / 55%);
+  outline-offset: 2px;
+  box-shadow: 0 0 10px rgb(232 194 122 / 25%);
+}
+
+.card-move-board .sol-drag-hover:is([data-card-id], .arena-empty-slot),
+.card-move-board .sol-drag-hover > .ca-card:last-child {
+  outline-color: #ffe4a8;
+  box-shadow: 0 0 14px rgb(232 194 122 / 45%);
+}
+
+.drop-zone--active {
+  background-image: radial-gradient(ellipse at center, rgb(230 193 90 / 16%), transparent 68%);
+}
+
+.drop-zone--available:not(.drop-zone--active) {
+  background-image: radial-gradient(ellipse at center, rgb(230 193 90 / 8%), transparent 68%);
+}
+
+:is(.ca-card, .arena-empty-slot).drop-zone--available {
+  outline: 1px solid rgb(232 194 122 / 55%);
+  outline-offset: 2px;
+  box-shadow: 0 0 10px rgb(232 194 122 / 25%);
+}
+
+:is(.ca-card, .arena-empty-slot).drop-zone--active {
+  outline-color: #ffe4a8;
+}
+
+.card-move-board .ca-card--back.sol-drag-target {
+  outline: 1px solid rgb(232 194 122 / 55%);
+  outline-offset: 2px;
 }

@@ -1,3 +1,4 @@
+import { bindBoardCardMoves } from '../shared/board-card-moves.js';
 import { h } from '../../../core/dom.js';
 import { n } from '../../../core/format.js';
 import { renderCardBack, renderCardFace } from '../shared/card-renderer.js';
@@ -59,5 +60,11 @@ export function renderOldMaid(view: OldMaidView, context: GameRendererContext): 
     ),
   );
 
-  return h('div', { class: 'arena-board' }, [strip, targetFan, handBar]);
+  const board = h('div', { class: 'arena-board' }, [strip, targetFan, handBar]);
+  const sourceCards = Array.from(targetFan.querySelectorAll<HTMLElement>('[data-testid^="old-maid-slot-"]'));
+  bindBoardCardMoves(board, context, sourceCards, function* (card) {
+    const action = view.legal.find((move) => move.type === 'swap' && move.slotIndex === sourceCards.indexOf(card));
+    if (action) yield [handBar, action] as const;
+  }, () => {});
+  return board;
 }

@@ -290,17 +290,19 @@ export class ArenaTableRenderer {
     const cardEl = renderCardFace(card, {
       selected: isSelected,
       legal: canPlay,
-      disabled: Boolean(opts.disabled || pending),
+      unavailable: Boolean(opts.disabled || pending || !canPlay),
       badge: opts.badge,
       interactive: true,
       testId: `hand-card-${card.id}`,
     });
 
+    if (!pending) cardEl.classList.add('sol-drag-source');
     attachCardDragAndTap({
       cardEl,
       cardId: card.id,
       canInteract: () => Boolean(opts.legal && !opts.disabled && !(this.callbacks.isPending?.())),
-      getDropZone: () => this.host.querySelector<HTMLElement>('[data-drop-zone="table-center"]'),
+      canDrag: () => !this.callbacks.isPending?.(),
+      getDropZone: opts.dropTarget ?? (() => this.host.querySelector<HTMLElement>('[data-drop-zone="table-center"]')),
       onTapActivate: (source, sourceRect) => {
         const result = this.tapTracker.handleTap(card.id, {
           canPlay: Boolean(opts.legal && !opts.disabled && !(this.callbacks.isPending?.())),
@@ -322,6 +324,7 @@ export class ArenaTableRenderer {
         }
       },
       onDragStart: () => {
+        if (!canPlay) return;
         this.tapTracker.setSelected(card.id);
         this.ui.selectedHandId = card.id;
         this.updateHandSelectionDom();

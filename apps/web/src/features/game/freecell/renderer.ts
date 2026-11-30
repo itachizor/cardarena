@@ -1,3 +1,4 @@
+import { bindBoardCardMoves } from '../shared/board-card-moves.js';
 import { renderFinishDeal } from '../shared/finish-deal.js';
 import { h } from '../../../core/dom.js';
 import { n } from '../../../core/format.js';
@@ -337,10 +338,33 @@ export function renderFreeCell(view: FreeCellView, context: GameRendererContext)
     ),
   );
 
-  return h('div', { class: 'arena-board arena-board--solitaire' }, [
+  const board = h('div', { class: 'arena-board arena-board--solitaire' }, [
     toolbar,
     hintBanner,
     topRow,
     tableauRow,
   ]);
+  const columns = Array.from(tableauRow.children) as HTMLElement[];
+  const cells = Array.from(topRow.querySelectorAll<HTMLElement>('[data-testid^="freecell-slot-"]'));
+  const foundations = Array.from(topRow.querySelectorAll<HTMLElement>('[data-testid^="freecell-foundation-"]'));
+  const sources = [...cells, ...columns].flatMap((pile) => Array.from(pile.querySelectorAll<HTMLElement>('[data-card-id]')));
+  bindBoardCardMoves(board, context, sources, function* (card) {
+    const id = card.dataset.cardId;
+    const cell = view.freeCells.findIndex((entry) => entry?.id === id);
+    const col = view.tableau.findIndex((pile) => pile.some((entry) => entry.id === id));
+    const index = view.tableau[col]?.findIndex((entry) => entry.id === id) ?? -1;
+    for (const move of view.legal) {
+      const matches = cell >= 0
+        ? move.type.startsWith('freeCellTo') && move.cellIndex === cell
+        : move.fromCol === col && (move.type === 'tableauToTableau'
+          ? move.startIndex === index : index === view.tableau[col]!.length - 1);
+      if (!matches) continue;
+      const target = move.type.endsWith('ToFoundation')
+        ? foundations.find((pile) => pile.dataset.testid === `freecell-foundation-${card.dataset.suit}`)
+        : move.type === 'tableauToFreeCell' ? cells[Number(move.cellIndex)] : columns[Number(move.toCol)];
+      if (target) yield [target, move] as const;
+    }
+  }, () => { context.ui.freecellSource = null; });
+
+  return board;
 }

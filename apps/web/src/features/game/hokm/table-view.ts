@@ -716,13 +716,16 @@ export class GameTableView {
         cardEl.setAttribute('data-pending', 'true');
       }
 
+      cardEl.classList.add('sol-drag-source');
       attachCardDragAndTap({
         cardEl,
         cardId: card.id,
         canInteract: () => this.canPlayCardNow(card.id),
+        canDrag: () => !this.meta.pending && this.pendingCardId === null,
         getDropZone: () => this.el.querySelector<HTMLElement>('[data-drop-zone="table-center"]'),
         onTapActivate: (source, sourceRect) => this.handleCardTap(card, source, sourceRect),
         onDragStart: () => {
+          if (!this.canPlayCardNow(card.id)) return;
           this.tapTracker.setSelected(card.id);
           this.selected = card.id;
           this.updateSelectionDom();

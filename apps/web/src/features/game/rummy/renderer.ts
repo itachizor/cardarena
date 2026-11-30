@@ -181,7 +181,9 @@ export function renderRummy(view: RummyView, context: GameRendererContext): HTML
         cardEl,
         cardId: card.id,
         canInteract: () => view.canAct,
-        getDropZone: () => context.host.querySelector<HTMLElement>('[data-drop-zone="table-center"]'),
+        getDropZone: () => canDiscardCard
+          ? context.host.querySelector<HTMLElement>('[data-drop-zone="table-center"] > .arena-pile:nth-child(2)')
+          : null,
         onTapActivate: () => {
           const now = Date.now();
           const prevTap = context.ui.lastRummyTap;
@@ -225,6 +227,11 @@ export function renderRummy(view: RummyView, context: GameRendererContext): HTML
       h('span', { class: 'arena-pill', text: `${tr('Target', 'هدف')}: ${n(view.targetScore)}` }),
     ]),
     pilesRow,
+    view.legal.some((action) => action.type === 'pass') ? h('button', {
+      class: 'btn btn--ghost', attrs: { type: 'button', 'data-testid': 'action-pass' },
+      text: tr('End round', 'پایان دست'),
+      on: { click: () => context.callbacks.onAction({ type: 'pass' }) },
+    }) : null,
     meldsZone,
     h('div', { class: 'arena-controls' }, controls),
     handBar,

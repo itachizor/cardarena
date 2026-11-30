@@ -1,4 +1,4 @@
-import { bindSolitaireDrag } from './drag.js';
+import { bindTableCardDrag } from '../shared/table-card-drag.js';
 import { renderFinishDeal } from '../shared/finish-deal.js';
 import { h } from '../../../core/dom.js';
 import { n } from '../../../core/format.js';
@@ -293,7 +293,7 @@ export function renderSolitaire(view: SolitaireView, context: GameRendererContex
     const stack = source.kind === 'tableau'
       ? Array.from(card.parentElement!.querySelectorAll<HTMLElement>('.ca-card')).slice(source.index)
       : [card];
-    bindSolitaireDrag(
+    bindTableCardDrag(
       card, stack, destinations,
       (id, rect) => context.flight.recordSourceRect(id, rect),
       (cleanup) => context.cardCleanups.push(cleanup),

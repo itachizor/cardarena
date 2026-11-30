@@ -199,6 +199,7 @@ export function renderUno(view: UnoView, context: GameRendererContext): HTMLElem
       return context.renderInteractiveHandCard(card, {
         legal: isLegal,
         disabled: !isLegal,
+        dropTarget: () => center.querySelector<HTMLElement>('[data-testid^="trick-card-"]'),
         badge,
         onPlay: () => {
           if (kind === 'wild' || kind === 'wildDrawFour') {

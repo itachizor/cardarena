@@ -1,3 +1,4 @@
+import { bindBoardCardMoves } from '../shared/board-card-moves.js';
 import { h } from '../../../core/dom.js';
 import { n } from '../../../core/format.js';
 import { renderCardBack, renderCardFace } from '../shared/card-renderer.js';
@@ -98,9 +99,16 @@ export function renderTriPeaks(view: TriPeaksView, context: GameRendererContext)
       : null,
   ]);
 
-  return h('div', { class: 'arena-board arena-board--solitaire' }, [
+  const board = h('div', { class: 'arena-board arena-board--solitaire' }, [
     strip,
     h('div', { class: 'stack', attrs: { 'data-testid': 'tripeaks-board' } }, peakRows),
     baseRow,
   ]);
+  const base = board.querySelector<HTMLElement>('[data-testid="tripeaks-base-card"]');
+  bindBoardCardMoves(board, context, board.querySelectorAll<HTMLElement>('[data-testid^="tripeaks-card-"]'), function* (card) {
+    const move = view.legal.find((action) => action.type === 'play' && action.cardId === card.dataset.cardId);
+    if (base && move) yield [base, move] as const;
+  }, () => { context.ui.selectedHandId = null; });
+
+  return board;
 }

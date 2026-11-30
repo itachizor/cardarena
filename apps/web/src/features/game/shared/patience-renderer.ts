@@ -1,3 +1,4 @@
+import { bindBoardCardMoves } from './board-card-moves.js';
 import { h } from '../../../core/dom.js';
 import { n } from '../../../core/format.js';
 import { renderCardFace } from './card-renderer.js';
@@ -29,10 +30,16 @@ export function renderPatience(view: PatienceView, context: GameRendererContext)
   };
   const deal = moves.find((move) => move.type === 'draw' || move.type === 'compact');
   const hint = moves.find((move) => typeof move.from === 'number');
-  return h('div', { class: 'arena-board patience-board' }, [
+  const board = h('div', { class: 'arena-board patience-board' }, [
     h('div', { class: 'arena-strip' }, [
       h('span', { class: 'arena-pill', text: tr('Stock', 'کارت ذخیره') + ' ' + n(view.stockCount) }),
-      view.waste ? renderCardFace(view.waste, { compact: true }) : null,
+      view.waste ? h('div', { attrs: { 'data-patience-waste': '' } }, [
+        renderCardFace(view.waste, { compact: true }),
+      ]) : null,
+      view.gameId === 'aces-up' ? h('div', {
+        class: 'arena-empty-slot', attrs: { 'data-patience-waste': '', 'aria-label': tr('Discard', 'حذف کارت') },
+        text: tr('Discard', 'حذف کارت'),
+      }) : null,
       deal ? h('button', {
         class: 'btn btn--primary', attrs: { type: 'button', 'data-testid': 'action-draw' },
         text: deal.type === 'compact' ? tr('Compact grid', 'فشرده‌سازی جدول') : tr('Deal', 'پخش کارت'),
@@ -54,9 +61,9 @@ export function renderPatience(view: PatienceView, context: GameRendererContext)
         (move.from === from && move.to === index) || (move.type === 'removePair' && move.to === index));
       return h('button', {
         class: destination ? 'btn btn--ghost btn--sm card-destination' : 'btn btn--ghost btn--sm', style: { minWidth: '0', padding: '2px', flexDirection: 'column' },
-        attrs: { type: 'button', disabled: !legal, 'aria-pressed': index === from, 'data-card-id': pile.top?.id, 'data-testid': 'patience-pile-' + index,
+        attrs: { type: 'button', 'aria-disabled': !legal, 'aria-pressed': index === from, 'data-card-id': pile.top?.id, 'data-testid': 'patience-pile-' + index,
           'aria-label': (pile.top ? pile.top.rank + ' ' + pile.top.suit : tr('Empty slot', 'خانهٔ خالی')) + ' ' + n(index + 1) },
-        on: { click: () => select(index) },
+        on: { click: () => { if (legal) select(index); } },
       }, [
         pile.top ? h('span', { text: pile.top.rank + ({ spades: '♠', hearts: '♥', diamonds: '♦', clubs: '♣' }[pile.top.suit]) }) : '–',
         pile.count > 1 ? h('small', { text: n(pile.count) }) : null,
@@ -64,4 +71,18 @@ export function renderPatience(view: PatienceView, context: GameRendererContext)
       ]);
     })),
   ]);
+  const piles = Array.from(board.querySelectorAll<HTMLElement>('[data-testid^="patience-pile-"]'));
+  bindBoardCardMoves(board, context, piles.filter((pile) => pile.dataset.cardId), function* (card) {
+    const index = piles.indexOf(card);
+    for (const move of moves) {
+      const targetIndex = move.from === index ? move.to
+        : move.type === 'removePair' && move.to === index ? move.from : undefined;
+      const target = typeof targetIndex === 'number' ? piles[targetIndex] : undefined;
+      if (target && target !== card) yield [target, move] as const;
+    }
+    const take = moves.find((move) => move.type === 'takeCard' && move.from === index);
+    const waste = board.querySelector<HTMLElement>('[data-patience-waste]');
+    if (take && waste) yield [waste, take] as const;
+  }, () => byId.clear());
+  return board;
 }

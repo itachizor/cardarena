@@ -1,3 +1,4 @@
+import { bindBoardCardMoves } from '../shared/board-card-moves.js';
 import { h } from '../../../core/dom.js';
 import { n } from '../../../core/format.js';
 import { renderCardBack, renderCardFace } from '../shared/card-renderer.js';
@@ -157,10 +158,22 @@ export function renderPyramid(view: PyramidView, context: GameRendererContext): 
       : null,
   ]);
 
-  return h('div', { class: 'arena-board arena-board--solitaire' }, [
+  const board = h('div', { class: 'arena-board arena-board--solitaire' }, [
     strip,
     h('div', { class: 'stack', attrs: { 'data-testid': 'pyramid-board' } }, rows),
     wasteRow,
     controls,
   ]);
+  const cards = new Map(Array.from(board.querySelectorAll<HTMLElement>('[data-card-id]'))
+    .map((element) => [element.dataset.cardId, element]));
+  bindBoardCardMoves(board, context, allExposed.map((card) => cards.get(card.id)!), function* (card) {
+    for (const move of pairActions) {
+      const ids = move.cardIds as readonly string[] | undefined;
+      if (ids?.length !== 2 || !ids.includes(card.dataset.cardId!)) continue;
+      const target = cards.get(ids.find((id) => id !== card.dataset.cardId));
+      if (target) yield [target, move] as const;
+    }
+  }, () => { context.ui.selectedHandId = null; });
+
+  return board;
 }

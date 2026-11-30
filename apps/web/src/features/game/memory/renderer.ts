@@ -1,3 +1,4 @@
+import { bindBoardCardMoves } from '../shared/board-card-moves.js';
 import { h } from '../../../core/dom.js';
 import { n } from '../../../core/format.js';
 import { renderCardBack, renderCardFace } from '../shared/card-renderer.js';
@@ -75,5 +76,16 @@ export function renderMemory(view: MemoryView, context: GameRendererContext): HT
     }),
   );
 
-  return h('div', { class: 'arena-board' }, [strip, lastAttemptBanner, grid]);
+  const board = h('div', { class: 'arena-board' }, [strip, lastAttemptBanner, grid]);
+  const first = grid.querySelector<HTMLElement>('[data-testid^="memory-flipped-"]');
+  if (first) {
+    bindBoardCardMoves(board, context, [first], function* () {
+      for (const action of view.legal) {
+        if (action.type !== 'swap') continue;
+        const slot = grid.children[Number(action.slotIndex)];
+        if (slot instanceof HTMLElement) yield [slot, action] as const;
+      }
+    }, () => {});
+  }
+  return board;
 }

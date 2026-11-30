@@ -1,3 +1,4 @@
+import { bindBoardCardMoves } from '../shared/board-card-moves.js';
 import { h } from '../../../core/dom.js';
 import { n } from '../../../core/format.js';
 import { renderCardBack, renderCardFace } from '../shared/card-renderer.js';
@@ -125,5 +126,18 @@ export function renderGolf(view: GolfView, context: GameRendererContext): HTMLEl
       : null,
   ]);
 
-  return h('div', { class: 'arena-board' }, [strip, center, controls]);
+  const board = h('div', { class: 'arena-board' }, [strip, center, controls]);
+  const discard = center.querySelector<HTMLElement>('[data-testid^="trick-card-"]');
+  const slots = Array.from(center.querySelectorAll<HTMLElement>('[data-testid^="golf-slot-"]'));
+  if (discard) {
+    bindBoardCardMoves(board, context, [discard, ...slots], function* (card) {
+      for (const move of view.legal) {
+        if (move.type !== 'swap' || move.source !== 'discard') continue;
+        const target = slots[Number(move.slotIndex)];
+        if (target && card === discard) yield [target, move] as const;
+        if (target && card === target) yield [discard, move] as const;
+      }
+    }, () => {});
+  }
+  return board;
 }
