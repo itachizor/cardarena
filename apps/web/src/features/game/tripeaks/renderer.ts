@@ -18,45 +18,46 @@ export function renderTriPeaks(view: TriPeaksView, context: GameRendererContext)
     }),
     h('span', {
       class: 'arena-pill',
-      text: `${tr('Peaks Left', 'کارت‌های قله')}: ${n(view.peaksRemaining)}/${n(18)} · ${tr('Stock', 'دسته')}: ${n(view.stockCount)}`,
+      text: `${tr('Peaks Left', 'کارت‌های قله')}: ${n(view.peaksRemaining)}/${n(view.peaks.length)} · ${tr('Stock', 'دسته')}: ${n(view.stockCount)}`,
     }),
   ]);
 
-  const rowRanges: readonly [number, number][] = [
-    [0, 3],
-    [3, 9],
-    [9, 18],
-  ];
+  const classic = view.peaks.length === 28;
+  const rowRanges: readonly [number, number][] = classic
+    ? [[0, 3], [3, 9], [9, 18], [18, 28]]
+    : [[0, 3], [3, 9], [9, 18]];
+  const rowColumns = [[4, 10, 16], [3, 5, 9, 11, 15, 17], [2, 4, 6, 8, 10, 12, 14, 16, 18],
+    [1, 3, 5, 7, 9, 11, 13, 15, 17, 19]];
+
 
   const peakRows = rowRanges.map(([start, end], rowIdx) =>
     h(
       'div',
       {
-        class: 'row',
-        style: { gap: rowIdx === 0 ? '36px' : rowIdx === 1 ? '14px' : '6px', justifyContent: 'center' },
+        class: classic ? 'tripeaks-row' : 'row',
+        style: classic ? undefined : { gap: rowIdx === 0 ? '36px' : rowIdx === 1 ? '14px' : '6px', justifyContent: 'center' },
         attrs: { 'data-testid': `tripeaks-row-${rowIdx}` },
       },
       Array.from({ length: end - start }, (_, offset) => {
+        const slot = (element: HTMLElement) => classic ? h('div', { style: { 'grid-column': `${rowColumns[rowIdx]![offset]} / span 2` } }, [element]) : element;
         const idx = start + offset;
         const card = view.peaks[idx] ?? null;
-        if (!card) {
-          return h('div', { class: 'arena-empty-slot', style: { width: '48px', height: '66px' }, text: '·' });
-        }
+        if (!card) return slot(h('div', { class: 'arena-empty-slot', attrs: { 'aria-hidden': 'true' } }));
         const exposed = isTriPeaksSlotExposed(view.peaks, idx);
         if (!exposed) {
-          return renderCardBack();
+          return slot(renderCardBack());
         }
         const playable = Boolean(
           view.canAct && view.discardTop && isTriPeaksAdjacent(card, view.discardTop),
         );
-        return renderCardFace(card, {
+        return slot(renderCardFace(card, {
           compact: true,
           legal: playable,
           disabled: !playable,
           badge: playable ? '±1' : undefined,
           testId: `tripeaks-card-${card.id}`,
           onClick: playable ? () => context.callbacks.onAction({ type: 'play', cardId: card.id }) : undefined,
-        });
+        }));
       }),
     ),
   );

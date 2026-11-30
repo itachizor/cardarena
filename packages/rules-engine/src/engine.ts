@@ -29,6 +29,7 @@ import {
 const CARDS_PER_PLAYER = 13;
 const HAKEM_INITIAL_CARDS = 5;
 const TRICKS_PER_ROUND = 13;
+const TRICKS_TO_WIN = 7;
 
 function fail(code: RuleErrorCode, message: string): { ok: false; error: RuleError } {
   return { ok: false, error: { code, message } };
@@ -334,7 +335,10 @@ export function playCard(state: GameState, seat: PlayerIndex, cardId: string): R
   const version = state.version + 1;
   const completedTricks = [...state.completedTricks, completed];
 
-  if (completedTricks.length === TRICKS_PER_ROUND) {
+  const roundFinished = state.rules.roundMode === 'first-seven'
+    ? Math.max(...tricksByTeam) >= TRICKS_TO_WIN
+    : completedTricks.length === TRICKS_PER_ROUND;
+  if (roundFinished) {
     const finalized = finalizeRound(
       {
         ...state,
@@ -372,8 +376,11 @@ function finalizeRound(state: GameState, events: GameEvent[]): RuleResult<GameSt
   const [a, b] = state.tricksByTeam;
   const winningTeam: Team = a > b ? 0 : 1;
   const winnerTricks = winningTeam === 0 ? a : b;
-  const sweep = winnerTricks === TRICKS_PER_ROUND;
-  const pointsAwarded = sweep ? state.rules.sweepBonus : 1;
+  const classic = state.rules.roundMode === 'first-seven';
+  const sweep = classic ? Math.min(a, b) === 0 : winnerTricks === TRICKS_PER_ROUND;
+  const pointsAwarded = sweep
+    ? state.rules.sweepBonus + (classic && winningTeam !== (state.hakem % 2) ? 1 : 0)
+    : 1;
   const scores: [number, number] = [state.scores[0], state.scores[1]];
   scores[winningTeam] += pointsAwarded;
 
@@ -524,7 +531,9 @@ export function checkInvariants(state: GameState): string[] {
     }
   }
   if (state.phase === 'roundOver' || state.phase === 'matchOver') {
-    if (trickCount !== TRICKS_PER_ROUND) problems.push('round ended before 13 tricks');
+    if (state.rules.roundMode === 'first-seven') {
+      if (Math.max(...state.tricksByTeam) !== TRICKS_TO_WIN) problems.push('round must end at seven tricks');
+    } else if (trickCount !== TRICKS_PER_ROUND) problems.push('round ended before 13 tricks');
   }
   if (state.phase === 'matchOver') {
     if (!state.result) problems.push('matchOver requires a result');

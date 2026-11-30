@@ -2624,7 +2624,12 @@ describe('UI/UX redesign, accessibility & bug fix regressions', () => {
       // Find a legal interactive control on the rendered table surface and trigger it via DOM click
       const playCardBtn = host.querySelector<HTMLButtonElement>('[data-testid="play-card-btn"]');
       const legalHandCard = host.querySelector<HTMLElement>('[data-testid="player-hand"] [data-legal="true"]');
-      if (playCardBtn && legalHandCard) {
+      if (def.meta.id === 'big-two' || def.meta.id === 'president') {
+        const move = v0.legal.find((action: { type: string; cardIds?: readonly string[]; cardId?: string }) => action.type === 'playCombo' || action.type === 'playCard')!;
+        const ids = Array.isArray(move.cardIds) ? move.cardIds : [move.cardId];
+        for (const id of ids) host.querySelector<HTMLElement>(`[data-testid="hand-card-${id}"]`)!.click();
+        host.querySelector<HTMLButtonElement>('[data-testid="play-combination-btn"]')!.click();
+      } else if (playCardBtn && legalHandCard) {
         legalHandCard.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
         const refreshedPlayBtn = host.querySelector<HTMLButtonElement>('[data-testid="play-card-btn"]')!;
         refreshedPlayBtn.click();

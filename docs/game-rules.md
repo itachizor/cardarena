@@ -65,19 +65,13 @@ implement exactly this, with unit tests per case.
 
 ## 7. Round scoring
 
-After 13 tricks:
+- A hand ends as soon as a partnership takes **seven tricks**.
+- A normal win scores **1**. A **7–0** win scores **2** for the hakem's side
+  or **3** for the opponents.
+- The hakem keeps the role after a win; after a loss it passes to the next seat.
+- Older saved matches retain their previous 13-trick rules.
 
-- The partnership with **more tricks** wins the round (13 tricks, so no ties).
-- **Normal win:** the winning partnership scores **1 point**.
-- **Kot / sweep (کت):** if the winning partnership took **all 13 tricks**, it
-  scores **2 points** (configurable via `rules.sweepBonus`).
-- **Hakem rotation:** if the hakem's own partnership won the round, the hakem
-  keeps the role; otherwise the hakem role passes to the **next seat clockwise**.
-
-**Deviation note:** some tables award the hakem's team 2 points when it defends
-successfully ("hakem kot"), or make a failed hakem lose the role for a full cycle.
-This build uses the simple two rules above, which are the most common in casual
-Iranian play and are unambiguous to test.
+Reference: [Pagat's four-player Hokm](https://www.pagat.com/whist/hokm.html).
 
 ## 8. Match completion
 
@@ -93,7 +87,6 @@ Iranian play and are unambiguous to test.
 | --- | --- |
 | Deal 5 cards to every player before trump | Not used (only the hakem sees cards). |
 | "Must beat the current winner if able" | Not enforced. |
-| Hakem's team scores 2 for defending, or extra for a sweep by the hakem | Not used; constant scoring in §7. |
 | Trump chosen by the player who takes the first trick instead of the hakem | Not used. |
 | Four players where partners sit opposite but rotate each round | Not used; seating is fixed for the match. |
 | "Kot" paying double for the whole match | Not used. |

@@ -48,7 +48,7 @@ const en = {
   'home.featured': 'Live now',
 
   'game.collection.hokm': 'Hokm',
-  'game.collection.hokm.body': 'Partnership trick-taking with a hidden trump. 13 tricks a round.',
+  'game.collection.hokm.body': 'Partnership trick-taking. First team to seven tricks takes the hand.',
   'game.collection.available': 'Available',
   'game.collection.soon': 'Coming soon',
   'game.collection.locked': 'In design',
@@ -121,7 +121,7 @@ const en = {
   'table.soundOff': 'Sound off',
   'table.cardsLeft': '{count} cards',
   'table.teamScore': 'Team {a} · {b}',
-  'table.sweep': 'Clean sweep! {team} takes all 13 tricks.',
+  'table.sweep': 'Clean sweep! {team} takes every trick in the hand.',
   'table.roundPoints': '+{points}',
 
   'auth.title': 'Your seat at the table',
@@ -352,7 +352,7 @@ const fa: Record<StringKey, string> = {
   'home.featured': 'همین حالا',
 
   'game.collection.hokm': 'حکم',
-  'game.collection.hokm.body': 'حکم‌گیری تیمی با خال حکم پنهان. هر دور ۱۳ دست.',
+  'game.collection.hokm.body': 'در هر دست، اولین تیمی که هفت دور ببرد برنده است.',
   'game.collection.available': 'آماده',
   'game.collection.soon': 'به‌زودی',
   'game.collection.locked': 'در طراحی',

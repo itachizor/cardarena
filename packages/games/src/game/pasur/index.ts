@@ -61,7 +61,7 @@ export const PASUR_META: GameMeta = {
       'Cards are dealt four at a time until the 52-card stock is exhausted.',
       'Number cards (A=1 … 10) capture table cards that add up to 11 with your card.',
       'Kings capture a King; Queens capture a Queen; Jacks sweep everything except Kings and Queens.',
-      'Clearing the whole table with a non-Jack before the final deal scores a 5-point Suri.',
+      'Clearing the table with a non-Jack before the last deal earns a Suri only if your side began the hand below 50.',
       '7+ clubs = 7 pts, 10♦ = 3, 2♣ = 2, each Ace = 1, each Jack = 1. First to 62 wins.',
     ],
     fa: [
@@ -71,6 +71,7 @@ export const PASUR_META: GameMeta = {
       'شاه فقط شاه و بی‌بی فقط بی‌بی را می‌گیرد؛ سرباز همه کارت‌ها به‌جز شاه و بی‌بی را جمع می‌کند.',
       'خالی کردن کامل زمین بدون سرباز و پیش از دست آخر، یک «سور» ۵ امتیازی دارد.',
       '۷ خاج یا بیشتر = ۷ امتیاز، ۱۰ خشت = ۳، ۲ خاج = ۲، هر آس = ۱، هر سرباز = ۱. هدف ۶۲ امتیاز است.',
+      'تیمی که در شروع دست ۵۰ امتیاز یا بیشتر دارد، سور نمی‌گیرد و سور حریف را هم باطل نمی‌کند.',
     ],
   },
   minPlayers: 2,
@@ -375,7 +376,7 @@ export const pasurGame: GameDefinition<PasurState, PasurView> = {
       nextCaptured[side].push(card, ...chosen);
       lastCapturer = seat;
       const isLastSubDeal = state.stock.length === 0;
-      if (nextTable.length === 0 && card.rank !== 'J' && !isLastSubDeal) {
+      if (nextTable.length === 0 && card.rank !== 'J' && !isLastSubDeal && state.scores[side] < 50) {
         suriScored = true;
         const other: 0 | 1 = side === 0 ? 1 : 0;
         if (nextSuris[other] > 0) nextSuris[other] -= 1;
@@ -538,7 +539,7 @@ export const pasurGame: GameDefinition<PasurState, PasurView> = {
       let score = 0;
       if (taken.length > 0) {
         score += 20 + cardValueScore([card, ...taken]);
-        if (taken.length === v.table.length && card.rank !== 'J' && v.stockCount > 0) {
+        if (taken.length === v.table.length && card.rank !== 'J' && v.stockCount > 0 && v.scores[seat % 2]! < 50) {
           score += 65; // Suri!
         }
         // Hold onto a Jack if the table has low value and we have other plays.

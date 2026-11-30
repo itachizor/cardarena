@@ -6,11 +6,18 @@ export function bindTableCardDrag(
   registerCleanup: (cleanup: () => void) => void,
 ): void {
   let cancel: (() => void) | undefined;
+  let dragConsumesClick = false;
+  card.addEventListener('click', (event) => {
+    if (!dragConsumesClick || event.detail === 0) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, { capture: true });
   registerCleanup(() => cancel?.());
   card.classList.add('sol-drag-source');
   card.addEventListener('pointerdown', (start) => {
     if (!start.isPrimary || start.button !== 0) return;
     cancel?.();
+    dragConsumesClick = false;
     const listeners = new AbortController();
     const { signal } = listeners;
     let preview: HTMLElement | undefined;
@@ -39,6 +46,7 @@ export function bindTableCardDrag(
       const y = event.clientY - start.clientY;
       if (!preview) {
         if (Math.hypot(x, y) < 6) return;
+        dragConsumesClick = true;
         card.setPointerCapture(event.pointerId);
         preview = document.createElement('div');
         preview.className = 'sol-drag-preview';
@@ -64,12 +72,6 @@ export function bindTableCardDrag(
       if (event.pointerId !== start.pointerId) return;
       if (preview) {
         const drop = hitTest(event);
-        // A captured pointer may dispatch a click to the source after pointerup.
-        const suppressClick = (click: MouseEvent) => {
-          if (click.detail !== 0) click.stopImmediatePropagation();
-        };
-        card.addEventListener('click', suppressClick, { capture: true });
-        window.setTimeout(() => card.removeEventListener('click', suppressClick, true), 0);
         if (drop) {
           for (const copy of preview.querySelectorAll<HTMLElement>('[data-card-id]')) {
             recordSource(copy.dataset.cardId!, copy.getBoundingClientRect());
@@ -86,5 +88,10 @@ export function bindTableCardDrag(
     }, { signal });
     card.addEventListener('lostpointercapture', cleanup, { signal });
     window.addEventListener('blur', cleanup, { signal });
+    window.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || !preview) return;
+      event.preventDefault();
+      cleanup();
+    }, { signal });
   });
 }

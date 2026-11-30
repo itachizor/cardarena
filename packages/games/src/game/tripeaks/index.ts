@@ -1,23 +1,4 @@
-/**
- * TriPeaks Solitaire — 1-player three-peak run-chaining solitaire (`±1` rank with
- * wraparound `K ↔ A ↔ 2`).
- *
- * Rules:
- *  - 18 cards are arranged in Three Peaks (`peaks` array of length 18):
- *      • Row 0 (Peaks, indices `0..2`): 3 peak apex cards.
- *        Peak `p` (`0..2`) is uncovered when `peaks[3 + 2 * p]` and `peaks[3 + 2 * p + 1]`
- *        are both cleared!
- *      • Row 1 (Middle, indices `3..8`): 6 middle cards.
- *        Card `3 + m` (`m = 0..5`) is uncovered when `peaks[9 + Math.floor(m / 2) * 3 + (m % 2)]`
- *        and its right neighbor are cleared!
- *      • Row 2 (Base, indices `9..17`): 9 base cards (initially all uncovered!).
- *  - Remaining 34 cards form the Stock (`stock`, 33 cards) and initial Waste top (`waste`, 1 card).
- *  - Rank adjacency (`isTriPeaksAdjacent`):
- *      Two cards are adjacent if their rank difference is `1` OR one is `'A'` and
- *      the other is `'2'` or `'K'` (`K ↔ A ↔ 2` wraparound!).
- *  - Playing an uncovered tableau card onto the waste pile increments the current
- *    `streak` (`+10 * streak` points!). Drawing from stock resets `streak = 0`.
- */
+/** TriPeaks solitaire with a 28-card tableau and an Ace–King wrap. */
 import type { Card } from '@cardarena/rules-engine';
 import { buildDeck, clone } from '../../shared/cards.js';
 import type {
@@ -50,17 +31,15 @@ export function isTriPeaksAdjacent(a: Card, b: Card): boolean {
 
 export function isTriPeaksSlotExposed(peaks: readonly (Card | null)[], idx: number): boolean {
   if (!peaks[idx]) return false;
-  if (idx >= 9) return true; // Base row 9..17
-  if (idx >= 3) {
-    // Middle row 3..8: peak p = Math.floor((idx - 3) / 2), offset = (idx - 3) % 2
-    const p = Math.floor((idx - 3) / 2);
-    const offset = (idx - 3) % 2;
-    const c1 = 9 + p * 3 + offset;
-    const c2 = c1 + 1;
-    return peaks[c1] === null && peaks[c2] === null;
-  }
-  // Top peaks 0..2: covered by middle row (3 + idx*2) and (4 + idx*2)
-  return peaks[3 + idx * 2] === null && peaks[4 + idx * 2] === null;
+  // Saved deals retain their original three-row layout.
+  if (idx >= (peaks.length === 18 ? 9 : 18)) return true;
+  let firstChild: number;
+  if (idx >= 9) firstChild = 18 + idx - 9;
+  else if (idx >= 3) {
+    const middle = idx - 3;
+    firstChild = 9 + Math.floor(middle / 2) * 3 + middle % 2;
+  } else firstChild = 3 + idx * 2;
+  return peaks[firstChild] === null && peaks[firstChild + 1] === null;
 }
 
 export function listExposedTriPeaks(peaks: readonly (Card | null)[]): Card[] {
@@ -86,18 +65,18 @@ export const TRIPEAKS_META: GameMeta = {
   },
   rules: {
     en: [
-      '1 player; 18 cards form Three Peaks and 34 cards form the stock and waste pile.',
+      '1 player; 28 cards form three connected peaks, 23 form the stock, and one starts the waste pile.',
       'Play any uncovered card that is 1 rank higher or lower than the waste top (suits do not matter).',
       'Ranks wrap around the corner: King ↔ Ace ↔ 2!',
       'Consecutive tableau plays without drawing build a streak multiplier (+10 × streak points).',
-      'Clear all 18 cards across the three peaks to earn a +100 Peak Sweep bonus!',
+      'Clear all 28 cards across the three peaks to earn a +100 Peak Sweep bonus!',
     ],
     fa: [
-      'بازی تک‌نفره؛ ۱۸ کارت در سه قله و ۳۴ کارت در دسته ذخیره و کارت پایه قرار می‌گیرند.',
-      'هر کارت آزاد که دقیقاً ۱ رتبه بالاتر یا پایین‌تر از کارت پایه باشد قابل بازی است (خال مهم نیست).',
-      'رتبه‌ها چرخشی هستند: شاه ↔ آس ↔ ۲ به یکدیگر متصل‌اند!',
-      'بازی‌های پیاپی بدون کشیدن از دسته، ضریب زنجیره‌ای (+۱۰ × طول زنجیره) ایجاد می‌کنند.',
-      'با پاکسازی هر ۱۸ کارت سه‌قله، ۱۰۰ امتیاز پاداش فتح کامل دریافت می‌کنید!',
+      'بازی تک‌نفره است. ۲۸ کارت سه قلهٔ به‌هم‌پیوسته را می‌سازند، ۲۳ کارت در دسته می‌مانند و یک کارت روی میز گذاشته می‌شود.',
+      'از کارت‌های آزاد، کارتی را بازی کن که یک رتبه از کارت روی میز بالاتر یا پایین‌تر باشد. خال مهم نیست.',
+      'آس هم کنار شاه و هم کنار دو قرار می‌گیرد.',
+      'بازی پیاپی کارت‌ها بدون برداشتن از دسته، امتیاز زنجیره را بالا می‌برد.',
+      'با خالی کردن هر سه قله برنده می‌شوی.',
     ],
   },
   minPlayers: 1,
@@ -145,9 +124,9 @@ export const tripeaksGame: GameDefinition<TriPeaksState, TriPeaksView> = {
       players: options.players,
       phase: 'playing',
       turn: 0,
-      peaks: deck.slice(0, 18),
-      waste: [deck[18]!],
-      stock: deck.slice(19),
+      peaks: deck.slice(0, 28),
+      waste: [deck[28]!],
+      stock: deck.slice(29),
       streak: 0,
       hands: [[]],
       scores: [0],

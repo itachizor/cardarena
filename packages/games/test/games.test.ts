@@ -842,6 +842,34 @@ describe('Batch 3 Games (21–25): Durak, President, Big Two, Palace, Mau-Mau', 
     expect(bigTwoGame.outcome(finalState)?.winners).toHaveLength(1);
   });
 
+  it.each([bigTwoGame, presidentGame])('allows rank groups and rejects climbing with a different size ($meta.id)', (game) => {
+    const initial = game.create({ players: makePlayers(4), seed: 3 });
+    const state = {
+      ...initial, version: 2, turn: 0,
+      hands: [
+        [makeCard('diamonds', '3'), makeCard('clubs', '3'), makeCard('hearts', '7')],
+        [makeCard('diamonds', '4'), makeCard('clubs', '4')],
+        ...initial.hands.slice(2),
+      ],
+    };
+    const pair = { type: 'playCombo', cardIds: ['d_3', 'c_3'] };
+    const played = game.act(state, 0, pair);
+    if (!played.ok) throw new Error(played.error.message);
+    expect(game.view(played.value, 0).lastCombo?.cards).toHaveLength(2);
+    expect(game.act(played.value, 1, { type: 'playCard', cardId: 'd_4' }).ok).toBe(false);
+    expect(game.act(played.value, 1, { type: 'playCombo', cardIds: ['c_4', 'd_4'] }).ok).toBe(true);
+  });
+
+  it('Big Two uses the lowest dealt card to open and ranks flush above straight', () => {
+    const initial = bigTwoGame.create({ players: makePlayers(4), seed: 3 });
+    expect(initial.hands[initial.turn]?.[0]?.id).toBe('d_3');
+    expect(bigTwoGame.act(initial, initial.turn, { type: 'playCard', cardId: initial.hands[initial.turn]?.[1]?.id }).ok).toBe(false);
+    const straight = [makeCard('diamonds', '3'), makeCard('clubs', '4'), makeCard('hearts', '5'), makeCard('spades', '6'), makeCard('hearts', '7')];
+    const flush = (['3', '5', '7', '8', 'J'] as const).map((rank) => makeCard('clubs', rank));
+    const state = { ...initial, version: 2, discardTop: straight[4]!, discardGroup: straight, hands: [flush, ...initial.hands.slice(1)], turn: 0 };
+    expect(bigTwoGame.act(state, 0, { type: 'playCombo', cardIds: flush.map((card) => card.id) }).ok).toBe(true);
+  });
+
   it('Game 24 — Palace: allows 2 (reset) and 10 (burn) on any card, promotes faceUp/faceDown tiers, and completes full match', () => {
     expect(canPlayOnPalacePile(makeCard('clubs', '2'), makeCard('spades', 'A'))).toBe(true);
     expect(canPlayOnPalacePile(makeCard('clubs', '10'), makeCard('spades', 'A'))).toBe(true);

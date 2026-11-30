@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { makeCard } from '@cardarena/rules-engine';
-import { getGame, type GameAction } from '../src/index.js';
+import { getGame, isTriPeaksSlotExposed, type GameAction } from '../src/index.js';
 
 const player = { id: 'solo', name: 'Solo', seat: 0, isBot: false };
 const card = makeCard;
@@ -107,4 +107,18 @@ it('identifies a blocked Klondike board without treating an emptying stock as pr
   expect(game.legalActions(blocked, 0).map((action: GameAction) => action.type)).toEqual(['restart', 'pass']);
   const withMoveAfterDraw = { ...blocked, stock: [card('hearts', '3')] };
   expect(game.legalActions(withMoveAfterDraw, 0)).toContainEqual({ type: 'draw' });
+});
+
+it('deals 28 TriPeaks cards and exposes a card only after clearing both covers', () => {
+  const game = getGame('tripeaks');
+  const state = game.create({ players: [player], seed: 14 });
+  expect(state.peaks).toHaveLength(28);
+  expect(state.stock).toHaveLength(23);
+  expect(game.view(state, 0).exposedCards).toEqual(state.peaks.slice(18));
+  const layout = [...state.peaks];
+  layout[18] = null;
+  expect(isTriPeaksSlotExposed(layout, 9)).toBe(false);
+  layout[19] = null;
+  expect(isTriPeaksSlotExposed(layout, 9)).toBe(true);
+  expect(isTriPeaksSlotExposed(layout, 10)).toBe(false);
 });

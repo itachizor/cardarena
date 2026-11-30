@@ -1,21 +1,6 @@
-/**
- * President (Daifugo) — 3–4 player climbing card game where `2` is the highest rank.
- *
- * Rules:
- *  - 52-card deck dealt evenly to all players.
- *  - Climbing rank hierarchy (`3` lowest, `2` highest):
- *      `3 < 4 < 5 < 6 < 7 < 8 < 9 < 10 < J < Q < K < A < 2`
- *  - The lead player starts a bout by playing any single card (`playCard`).
- *  - Subsequent players must either play a strictly higher card (`presidentPower(c) > currentPower`)
- *    or `pass`.
- *  - Playing a `2` (the highest rank) immediately clears the pile and lets that
- *    player lead the next bout!
- *  - If all other players pass, the pile is cleared and the last player to play
- *    leads the next bout.
- *  - First player to shed all cards becomes President and wins!
- */
+/** President with equal-rank groups and a house rule that twos clear the pile. */
 import type { Card } from '@cardarena/rules-engine';
-import { buildDeck, clone, hasCard, removeCard, sortHand } from '../../shared/cards.js';
+import { buildDeck, clone, sortHand } from '../../shared/cards.js';
 import type {
   ApplyResult,
   BaseView,
@@ -47,18 +32,18 @@ export const PRESIDENT_META: GameMeta = {
   },
   rules: {
     en: [
-      '3 to 4 players; entire 52-card deck is dealt evenly.',
+      '3 to 4 players; deal the 52 cards clockwise, with at most one extra card per player.',
       'Rank hierarchy from lowest to highest: 3 < 4 < 5 < 6 < 7 < 8 < 9 < 10 < J < Q < K < A < 2.',
-      'On your turn, play a card strictly higher in rank than the pile top, or Pass.',
+      'Play one to four equal-rank cards; beat the pile with the same number at a higher rank, or pass.',
       'Playing a 2 immediately clears the pile and gives you a fresh lead!',
       'When all opponents pass, the pile clears and the last player to play leads next. First to empty their hand wins!',
     ],
     fa: [
-      '۳ تا ۴ بازیکن؛ تمام ۵۲ کارت بین بازیکنان تقسیم می‌شود.',
-      'ترتیب قدرت از ضعیف به قوی: ۳ < ۴ < ۵ < ۶ < ۷ < ۸ < ۹ < ۱۰ < سرباز < بی‌بی < شاه < آس < ۲.',
-      'در نوبت خود باید کارتی با رتبه اکیداً بالاتر از کارت رو بازی کنید یا پاس دهید.',
-      'بازی کردن کارت ۲ بلافاصله میز را پاک کرده و نوبت شروع مجدد را به شما می‌دهد!',
-      'اولین بازیکنی که تمام کارت‌های دستش را تمام کند «رئیس‌جمهور» و برنده مسابقه است.',
+      'سه یا چهار نفر بازی می‌کنند و اختلاف تعداد کارت‌های آغازین حداکثر یکی است.',
+      'ترتیب قدرت از سه تا آس و سپس دو است.',
+      'یک تا چهار کارت هم‌رتبه بازی کن. برای زدن گروه روی میز، همان تعداد کارت با رتبهٔ بالاتر لازم است.',
+      'دو، میز را خالی می‌کند و همان بازیکن دوباره شروع می‌کند.',
+      'اگر همه رد شوند، آخرین نفر که کارت گذاشت شروع می‌کند. اولین نفر که دستش خالی شود برنده است.',
     ],
   },
   minPlayers: 3,
@@ -80,6 +65,7 @@ export interface PresidentState {
   readonly lastPlaySeat: number;
   readonly passesInRow: number;
   readonly discardTop: Card | null;
+  readonly discardGroup?: readonly Card[];
   readonly hands: readonly (readonly Card[])[];
   readonly scores: readonly number[];
   readonly winnerSeat: number | null;
@@ -89,6 +75,7 @@ export interface PresidentState {
 export interface PresidentView extends BaseView {
   readonly discardTop: Card | null;
   readonly lastPlaySeat: number;
+  readonly lastCombo: { seat: number; cards: readonly Card[] } | null;
 }
 
 export const presidentGame: GameDefinition<PresidentState, PresidentView> = {
@@ -120,14 +107,26 @@ export const presidentGame: GameDefinition<PresidentState, PresidentView> = {
   legalActions(state: PresidentState, seat: number): readonly GameAction[] {
     if (seat < 0 || seat >= state.players.length || state.phase !== 'playing' || state.turn !== seat) return [];
     const hand = state.hands[seat]!;
-    if (!state.discardTop) {
-      return hand.map((c) => ({ type: 'playCard', cardId: c.id }));
+    const top = state.discardTop;
+    const groupSize = top ? (state.discardGroup?.length ?? 1) : null;
+    const byRank = new Map<Card['rank'], Card[]>();
+    for (const card of hand) {
+      if (top && presidentRankPower(card) <= presidentRankPower(top)) continue;
+      const group = byRank.get(card.rank) ?? [];
+      group.push(card);
+      byRank.set(card.rank, group);
     }
-    const minPower = presidentRankPower(state.discardTop);
-    const actions: GameAction[] = hand
-      .filter((c) => presidentRankPower(c) > minPower)
-      .map((c) => ({ type: 'playCard', cardId: c.id }));
-    actions.push({ type: 'pass' });
+    const actions: GameAction[] = [];
+    for (const group of byRank.values()) {
+      for (let mask = 1; mask < 2 ** group.length; mask += 1) {
+        const cards = group.filter((_, index) => (mask & (1 << index)) !== 0);
+        if (groupSize !== null && cards.length !== groupSize) continue;
+        actions.push(cards.length === 1
+          ? { type: 'playCard', cardId: cards[0]!.id }
+          : { type: 'playCombo', cardIds: cards.map((card) => card.id) });
+      }
+    }
+    if (top) actions.push({ type: 'pass' });
     return actions;
   },
 
@@ -147,6 +146,7 @@ export const presidentGame: GameDefinition<PresidentState, PresidentView> = {
             ...state,
             version: state.version + 1,
             discardTop: null,
+            discardGroup: [],
             passesInRow: 0,
             turn: state.lastPlaySeat,
           },
@@ -164,19 +164,24 @@ export const presidentGame: GameDefinition<PresidentState, PresidentView> = {
       );
     }
 
-    if (action.type !== 'playCard' && action.type !== 'play') {
+    if (action.type !== 'playCard' && action.type !== 'play' && action.type !== 'playCombo') {
       return fail('UNKNOWN_ACTION', `Unknown President action "${action.type}"`);
     }
 
-    const cardId = String(action.cardId ?? '');
+    const ids = Array.isArray(action.cardIds) ? action.cardIds : [action.cardId];
     const hand = state.hands[seat]!;
-    if (!hasCard(hand, cardId)) return fail('CARD_NOT_IN_HAND', 'Card is not in your hand');
-    const card = hand.find((c) => c.id === cardId)!;
-    if (state.discardTop && presidentRankPower(card) <= presidentRankPower(state.discardTop)) {
-      return fail('CARD_TOO_LOW', 'Must play a card strictly higher than the pile top');
+    const cards = hand.filter((card) => ids.includes(card.id));
+    if (cards.length !== ids.length) return fail('CARD_NOT_IN_HAND', 'Choose distinct cards from your hand');
+    const card = cards[0];
+    if (!card || cards.length > 4 || cards.some((entry) => entry.rank !== card.rank)) {
+      return fail('INVALID_COMBINATION', 'Choose one to four cards of the same rank');
     }
-
-    const hands = state.hands.map((h, i) => (i === seat ? removeCard(h, cardId) : h));
+    const top = state.discardTop;
+    if (top && (cards.length !== (state.discardGroup?.length ?? 1) ||
+        presidentRankPower(card) <= presidentRankPower(top))) {
+      return fail('CARD_TOO_LOW', 'Play a higher group with the same number of cards');
+    }
+    const hands = state.hands.map((h, i) => (i === seat ? h.filter((entry) => !ids.includes(entry.id)) : h));
     if (hands[seat]!.length === 0) {
       const scores = state.players.map((_, idx) => (idx === seat ? 10 : 0));
       return ok(
@@ -186,6 +191,8 @@ export const presidentGame: GameDefinition<PresidentState, PresidentView> = {
           phase: 'matchOver',
           hands,
           discardTop: card,
+          discardGroup: cards,
+          lastPlaySeat: seat,
           scores,
           winnerSeat: seat,
         },
@@ -201,11 +208,12 @@ export const presidentGame: GameDefinition<PresidentState, PresidentView> = {
           version: state.version + 1,
           hands,
           discardTop: null,
+          discardGroup: [],
           lastPlaySeat: seat,
           passesInRow: 0,
           turn: seat,
         },
-        [{ type: 'president.twoCleared', seat, cardId }],
+        [{ type: 'president.twoCleared', seat, cardId: card.id, cardIds: ids }],
       );
     }
 
@@ -215,11 +223,12 @@ export const presidentGame: GameDefinition<PresidentState, PresidentView> = {
         version: state.version + 1,
         hands,
         discardTop: card,
+        discardGroup: cards,
         lastPlaySeat: seat,
         passesInRow: 0,
         turn: (seat + 1) % count,
       },
-      [{ type: 'president.cardPlayed', seat, cardId }],
+      [{ type: 'president.cardPlayed', seat, cardId: card.id, cardIds: ids }],
     );
   },
 
@@ -279,6 +288,7 @@ export const presidentGame: GameDefinition<PresidentState, PresidentView> = {
       canAct: legal.length > 0,
       discardTop: state.discardTop,
       lastPlaySeat: state.lastPlaySeat,
+      lastCombo: state.discardTop ? { seat: state.lastPlaySeat, cards: state.discardGroup ?? [state.discardTop] } : null,
     };
   },
 

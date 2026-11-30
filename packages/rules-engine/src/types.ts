@@ -47,11 +47,13 @@ export interface MatchResult {
 export interface GameRules {
   /** Round-points needed to win the match. */
   readonly targetScore: number;
-  /** Points for taking all 13 tricks (a "kot"/sweep) instead of the usual 1. */
+  /** Points for a sweep by the hakem team. */
   readonly sweepBonus: number;
+  /** Older saved matches omit this field and retain full-hand scoring. */
+  readonly roundMode?: 'first-seven' | 'all-tricks';
 }
 
-export const DEFAULT_RULES: GameRules = Object.freeze({ targetScore: 7, sweepBonus: 2 });
+export const DEFAULT_RULES: GameRules = Object.freeze({ targetScore: 7, sweepBonus: 2, roundMode: 'first-seven' });
 
 export interface GameState {
   readonly matchId: string;

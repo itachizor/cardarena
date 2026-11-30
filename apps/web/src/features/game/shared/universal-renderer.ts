@@ -1,3 +1,4 @@
+import { bindBoardCardMoves } from './board-card-moves.js';
 import { h } from '../../../core/dom.js';
 import { n } from '../../../core/format.js';
 import { getActiveLang, suitName } from '../../../core/i18n.js';
@@ -222,6 +223,31 @@ export function renderUniversalArenaSurface(view: BaseView, context: GameRendere
     }
   }
 
+  const usesCombinations = view.gameId === 'big-two' || view.gameId === 'president';
+  const selected = context.ui.selectedHandIds;
+  const cardsForAction = (action: GameAction): readonly string[] =>
+    Array.isArray(action.cardIds) ? action.cardIds : typeof action.cardId === 'string' ? [action.cardId] : [];
+  const combinations = usesCombinations
+    ? view.legal.filter((action) => action.type === 'playCombo' || action.type === 'playCard')
+    : [];
+  const eligible = new Set(combinations.flatMap(cardsForAction));
+  const selectedPlay = combinations.find((action) => {
+    const ids = cardsForAction(action);
+    return selected.size > 0 && ids.length === selected.size && ids.every((id) => selected.has(id));
+  });
+  if (usesCombinations && view.canAct) {
+    actionButtons.unshift(h('button', {
+      class: 'btn btn--primary btn--sm',
+      attrs: { type: 'button', disabled: !selectedPlay, 'data-testid': 'play-combination-btn' },
+      text: tr('Play selected cards', 'بازی با کارت‌های انتخاب‌شده'),
+      on: { click: () => {
+        if (!selectedPlay) return;
+        selected.clear();
+        context.callbacks.onAction(selectedPlay);
+      } },
+    }));
+  }
+
   // Map each card in hand to its primary legal action (prefer playCard/play/discard over marriage/knock)
   const cardActionMap = new Map<string, GameAction>();
   for (const act of view.legal) {
@@ -243,6 +269,17 @@ export function renderUniversalArenaSurface(view: BaseView, context: GameRendere
     'div',
     { class: 'arena-hand', attrs: { 'data-testid': 'player-hand' } },
     view.hand.map((card) => {
+      if (usesCombinations) return renderCardFace(card, {
+        legal: eligible.has(card.id),
+        selected: selected.has(card.id),
+        testId: `hand-card-${card.id}`,
+        onClick: () => {
+          if (selected.has(card.id)) selected.delete(card.id);
+          else if (eligible.has(card.id)) selected.add(card.id);
+          else return;
+          context.render(view);
+        },
+      });
       const matchedAction = cardActionMap.get(card.id);
       const isLegal = Boolean(view.canAct && matchedAction);
       return context.renderInteractiveHandCard(card, {
@@ -344,7 +381,7 @@ export function renderUniversalArenaSurface(view: BaseView, context: GameRendere
   }
 
   const discardTop = extra.discardTop as Card | null | undefined;
-  if (discardTop?.id) {
+  if (discardTop?.id && !lastCombo?.cards?.some((card) => card.id === discardTop.id)) {
     centerChildren.push(
       h('div', { class: 'arena-trick-play', attrs: { 'data-testid': 'table-discard-top' } }, [
         renderCardFace(discardTop, { testId: `trick-card-${discardTop.id}` }),
@@ -386,5 +423,13 @@ export function renderUniversalArenaSurface(view: BaseView, context: GameRendere
     centerChildren,
   );
 
-  return h('div', { class: 'arena-board' }, [strip, actionBar, centerMat, handBar]);
+  const board = h('div', { class: 'arena-board' }, [strip, actionBar, centerMat, handBar]);
+  if (usesCombinations) {
+    const center = board.querySelector<HTMLElement>('[data-drop-zone="table-center"]');
+    if (center) bindBoardCardMoves(board, context, handBar.querySelectorAll<HTMLElement>('[data-card-id]'), function* (card) {
+      const move = combinations.find((action) => action.type === 'playCard' && action.cardId === card.dataset.cardId);
+      if (move && !selected.size) yield [center, move] as const;
+    }, () => selected.clear());
+  }
+  return board;
 }

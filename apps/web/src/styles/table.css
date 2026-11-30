@@ -2479,3 +2479,24 @@ footer.hand-bar.arena-hand-dock .arena-bid-bar {
   outline: 1px solid rgb(232 194 122 / 55%);
   outline-offset: 2px;
 }
+
+.tripeaks-row {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  width: min(100%, 42rem);
+  margin-inline: auto;
+}
+
+.tripeaks-row > div > :is(.ca-card, .arena-empty-slot) {
+  width: calc(100% - 3px);
+  min-width: 0;
+  overflow: clip;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 7 / 10;
+  margin-inline: auto;
+}
+
+.card-move-board .arena-trick-mat.sol-drag-target {
+  background-image: radial-gradient(ellipse, rgb(232 194 122 / 12%), transparent 70%);
+}

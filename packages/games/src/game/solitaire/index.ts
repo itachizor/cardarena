@@ -506,10 +506,29 @@ export const solitaireGame: GameDefinition<SolitaireState, SolitaireView> = {
     if (flipMove) return flipMove;
     const fromWaste = legal.find((a) => a.type === 'wasteToTableau');
     if (fromWaste) return fromWaste;
-    const rearrange = legal.find((a) => a.type === 'tableauToTableau');
     const stockAction = legal.find((a) => a.type === 'draw' || a.type === 'recycle');
     const sameCards = (left: readonly Card[], right: readonly Card[]): boolean =>
       left.length === right.length && left.every((card, index) => card.id === right[index]?.id);
+    const sameStockAndFoundation = (prior: SolitaireSnapshot) =>
+      sameCards(prior.stock, state.stock) && sameCards(prior.waste, state.waste) &&
+      SUITS.every((suit) => sameCards(prior.foundations[suit], state.foundations[suit]));
+    const columnOrder = (tableau: readonly TableauColumn[]) => tableau
+      .map((col) => `${col.hidden.length}:${col.visible.map((card) => card.id).join(',')}`)
+      .sort().join('|');
+    const knownLayouts = new Set(state.history.filter(sameStockAndFoundation).map((prior) => columnOrder(prior.tableau)));
+    knownLayouts.add(columnOrder(state.tableau));
+    const rearrange = legal.find((action) => {
+      if (action.type !== 'tableauToTableau') return false;
+      const from = Number(action.fromCol);
+      const to = Number(action.toCol);
+      const index = Number(action.startIndex);
+      const moved = state.tableau[from]!.visible.slice(index);
+      const next = state.tableau.map((col, colIndex) => colIndex === from
+        ? { ...col, visible: col.visible.slice(0, index) }
+        : colIndex === to ? { ...col, visible: [...col.visible, ...moved] } : col);
+      return !knownLayouts.has(columnOrder(next));
+    });
+
     // A repeat since the last board move means a complete pass exposed no useful card.
     for (let i = state.history.length - 1; i >= 0; i -= 1) {
       const prior = state.history[i]!;

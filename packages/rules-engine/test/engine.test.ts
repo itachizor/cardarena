@@ -255,27 +255,37 @@ describe('trick resolution', () => {
 });
 
 describe('round scoring and match completion', () => {
-  it('plays 13 tricks and awards the round to the team with more tricks', () => {
+  it('ends a classic hand when one team takes seven tricks', () => {
     for (let seed = 0; seed < 15; seed += 1) {
       const { state } = playRoundRandomly(newSeededMatch(seed), mulberry32(seed + 1));
       expect(state.phase).toBe('roundOver');
-      expect(state.completedTricks).toHaveLength(13);
+      expect(state.completedTricks.length).toBeLessThanOrEqual(13);
       const [a, b] = state.tricksByTeam;
-      expect(a + b).toBe(13);
+      expect(a + b).toBe(state.completedTricks.length);
       const winningTeam = a > b ? 0 : 1;
       const winnerTricks = winningTeam === 0 ? a : b;
-      const expectedPoints = winnerTricks === 13 ? 2 : 1;
+      expect(winnerTricks).toBe(7);
+      const expectedPoints = Math.min(a, b) === 0 ? (winningTeam === 0 ? 2 : 3) : 1;
       expect(state.scores).toEqual(winningTeam === 0 ? [expectedPoints, 0] : [0, expectedPoints]);
       expect(state.roundHistory).toHaveLength(1);
-      expect(state.roundHistory[0].sweep).toBe(winnerTricks === 13);
+      expect(state.roundHistory[0].sweep).toBe(Math.min(a, b) === 0);
       expect(checkInvariants(state)).toEqual([]);
     }
+  });
+
+  it.each([0, 1] as const)('awards the seven–nil bonus to partnership %s', (winner) => {
+    const state = unwrap(declareTrump(newSeededMatch(42), 0, 'spades'));
+    const suits = winner === 0 ? ['spades', 'clubs', 'hearts', 'diamonds'] : ['clubs', 'spades', 'hearts', 'diamonds'];
+    const hands = suits.map((suit) => createDeck().filter((card) => card.suit === suit)) as unknown as typeof state.hands;
+    const end = playRoundRandomly({ ...state, hands }, () => 0).state;
+    expect(end.completedTricks).toHaveLength(7);
+    expect(end.scores).toEqual(winner === 0 ? [2, 0] : [0, 3]);
   });
 
   it('records per-player trick counts', () => {
     const { state } = playRoundRandomly(newSeededMatch(4), mulberry32(4));
     const perPlayer = state.tricksByPlayer;
-    expect(perPlayer.reduce((x, y) => x + y, 0)).toBe(13);
+    expect(perPlayer.reduce((x, y) => x + y, 0)).toBe(state.completedTricks.length);
     expect(perPlayer[0] + perPlayer[2]).toBe(state.tricksByTeam[0]);
     expect(perPlayer[1] + perPlayer[3]).toBe(state.tricksByTeam[1]);
   });
@@ -385,8 +395,8 @@ describe('determinism and replay', () => {
       types.push(...result.events.map((e) => e.type));
       state = result.value;
     }
-    expect(types.filter((t) => t === 'cardPlayed')).toHaveLength(52);
-    expect(types.filter((t) => t === 'trickCompleted')).toHaveLength(13);
+    expect(types.filter((t) => t === 'cardPlayed')).toHaveLength(state.completedTricks.length * 4);
+    expect(types.filter((t) => t === 'trickCompleted')).toHaveLength(state.completedTricks.length);
     expect(types.filter((t) => t === 'roundCompleted')).toHaveLength(1);
   });
 });

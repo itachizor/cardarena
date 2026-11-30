@@ -280,7 +280,7 @@ export const memoryGame: GameDefinition<MemoryState, MemoryView> = {
           fa: `${state.scores[idx]} جفت`,
         },
       })),
-      hand: firstFlipCard ? [firstFlipCard] : [],
+      hand: [],
       legal,
       status,
       outcome: this.outcome(state),

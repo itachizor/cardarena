@@ -80,6 +80,19 @@ describe('Cross-game edge cases & rule enforcement', () => {
     expect(base).toHaveLength(52);
   });
 
+  it('Pasur: a side already at 50 cannot earn or cancel a Suri', () => {
+    const base = pasurGame.create({ players: makePlayers(2), seed: 5 });
+    const state = {
+      ...base, turn: 0, table: [makeCard('clubs', '7')],
+      hands: [[makeCard('spades', '4'), makeCard('hearts', '2')], base.hands[1]],
+      scores: [50, 22] as const, suris: [0, 1] as const,
+    };
+    const result = applyOrThrow(pasurGame, state, 0, { type: 'play', cardId: 's_4', captureIds: ['c_7'] });
+    expect(result.table).toHaveLength(0);
+    expect(result.lastCapture?.suri).toBe(false);
+    expect(result.suris).toEqual([0, 1]);
+  });
+
   it('Pasur: clearing the table with a Jack does NOT award a Suri', () => {
     let state = pasurGame.create({ players: makePlayers(2), seed: 5 });
     state = {
@@ -599,11 +612,11 @@ describe('Cross-game edge cases & rule enforcement', () => {
     expect(memView2.lastAttempt).not.toBeNull();
     expect(memView2.lastAttempt?.indices).toEqual([0, 1]);
 
-    // 6. Pyramid & TriPeaks: expose full 28-card pyramid and 18-card peaks in view
+    // 6. Pyramid & TriPeaks: expose full 28-card pyramid and 28-card peaks in view
     const pyrView = pyramidGame.view(pyramidGame.create({ players: makePlayers(1), seed: 71 }), 0);
     expect(pyrView.pyramid).toHaveLength(28);
     const tpView = tripeaksGame.view(tripeaksGame.create({ players: makePlayers(1), seed: 72 }), 0);
-    expect(tpView.peaks).toHaveLength(18);
+    expect(tpView.peaks).toHaveLength(28);
 
     // 7. Baccarat & Red Dog: hide Punto/Banco during betting and expose table hands cleanly
     const bacState = baccaratGame.create({ players: makePlayers(2), seed: 73 });

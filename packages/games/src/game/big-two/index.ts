@@ -1,20 +1,7 @@
-/**
- * Big Two (Choh Dai Di / 鋤大D) — East Asian climbing game with strict 52-card
- * rank-and-suit ordering (`3♦` lowest, `2♠` highest).
- *
- * Rules:
- *  - 2 to 4 players; 13 cards dealt to each player.
- *  - Rank order: `3 < 4 < 5 < 6 < 7 < 8 < 9 < 10 < J < Q < K < A < 2`.
- *  - Suit tie-breaker order: `♦ (Diamonds) < ♣ (Clubs) < ♥ (Hearts) < ♠ (Spades)`.
- *  - Every card in the 52-card deck has a unique total power (`bigTwoCardPower`):
- *    `3♦` is the lowest card (`0`) and `2♠` ("Big Two") is the highest card (`51`).
- *  - Players climb over `discardTop` with any card of higher `bigTwoCardPower`
- *    or `pass`. When all opponents pass, the pile clears and the last player
- *    to play leads any card. First to shed all 13 cards wins!
- */
+/** Big Two with singles, pairs, triples and ranked five-card combinations. */
 import type { Card, Suit } from '@cardarena/rules-engine';
 import { suitSymbol } from '@cardarena/rules-engine';
-import { buildDeck, clone, hasCard, removeCard } from '../../shared/cards.js';
+import { buildDeck, clone } from '../../shared/cards.js';
 import type {
   ApplyResult,
   BaseView,
@@ -40,6 +27,51 @@ export function bigTwoCardPower(card: Card): number {
   return (rankVal - 3) * 4 + SUIT_WEIGHT[card.suit];
 }
 
+function combinationPower(cards: readonly Card[]): number | null {
+  const descending = [...cards].sort((a, b) => bigTwoCardPower(b) - bigTwoCardPower(a));
+  const highest = descending[0];
+  if (!highest) return null;
+  const ranks = new Map<Card['rank'], number>();
+  for (const card of cards) ranks.set(card.rank, (ranks.get(card.rank) ?? 0) + 1);
+  if (cards.length <= 3) return ranks.size === 1 ? bigTwoCardPower(highest) : null;
+  if (cards.length !== 5) return null;
+
+  const flush = cards.every((card) => card.suit === highest.suit);
+  const lowAce = ranks.has('A') && ranks.has('2') && ranks.has('3') && ranks.has('4') && ranks.has('5');
+  const straightCards = [...cards].sort((a, b) => a.value - b.value);
+  const straightTop = lowAce
+    ? straightCards.find((card) => card.rank === '5')
+    : straightCards.every((card, index) => index === 0 || card.value === straightCards[index - 1]!.value + 1)
+      ? straightCards[4] : undefined;
+  const straightPower = straightTop ? straightTop.value * 4 + SUIT_WEIGHT[straightTop.suit] : 0;
+  if (flush && straightTop) return 500 + straightPower;
+
+  const four = descending.find((card) => ranks.get(card.rank) === 4);
+  if (four) return 400 + bigTwoCardPower(four);
+  const three = descending.find((card) => ranks.get(card.rank) === 3);
+  if (three && ranks.size === 2) return 300 + bigTwoCardPower(three);
+  if (flush) return 200 + 16 * SUIT_WEIGHT[highest.suit] + (highest.rank === '2' ? 15 : highest.value);
+  return straightTop ? 100 + straightPower : null;
+}
+
+function* cardGroups(cards: readonly Card[], size: number, start = 0): Generator<Card[]> {
+  if (!size) {
+    yield [];
+    return;
+  }
+  for (let i = start; i <= cards.length - size; i += 1) {
+    for (const rest of cardGroups(cards, size - 1, i + 1)) yield [cards[i]!, ...rest];
+  }
+}
+
+function activeGroup(state: BigTwoState): readonly Card[] {
+  return state.discardTop ? (state.discardGroup ?? [state.discardTop]) : [];
+}
+
+function openingCard(state: BigTwoState): string | undefined {
+  return state.version === 1 ? state.hands[state.turn]?.[0]?.id : undefined;
+}
+
 export const BIG_TWO_META: GameMeta = {
   id: 'big-two',
   name: { en: 'Big Two (Choh Dai Di)', fa: 'بیگ تو (دو بزرگ)' },
@@ -56,15 +88,17 @@ export const BIG_TWO_META: GameMeta = {
       '2 to 4 players, 13 cards dealt to each player.',
       'Rank order: 3 < 4 < 5 < 6 < 7 < 8 < 9 < 10 < J < Q < K < A < 2.',
       'Suit order: Diamonds (♦) < Clubs (♣) < Hearts (♥) < Spades (♠); 2♠ is the unbeatable Big Two.',
-      'Play a card with higher rank-and-suit power than the pile top, or Pass.',
-      'When all other players pass, the pile clears and you lead any card. First to empty their hand wins!',
+      'Open with a group containing the lowest dealt card (the three of diamonds at a four-player table).',
+      'Play a single, equal-rank pair or triple, or a five-card straight, flush, full house, four of a kind with a kicker, or straight flush.',
+      'Beat the current group with a stronger group of the same size, or pass.',
+      'When all other players pass, the pile clears and you lead any legal group. First to empty their hand wins!',
     ],
     fa: [
-      '۲ تا ۴ بازیکن، هر نفر ۱۳ کارت.',
-      'ترتیب رتبه: ۳ < ۴ < ۵ < ۶ < ۷ < ۸ < ۹ < ۱۰ < سرباز < بی‌بی < شاه < آس < ۲.',
-      'ترتیب خال‌ها: خشت (♦) < گشنیز (♣) < دل (♥) < پیک (♠)؛ بنابراین ۲♠ قوی‌ترین کارت بازی است.',
-      'در نوبت خود کارتی قوی‌تر از کارت رو (از نظر رتبه یا خال بالاتر در رتبه مساوی) بازی کنید یا پاس دهید.',
-      'اولین بازیکنی که ۱۳ کارت خود را تمام کند برنده است.',
+      'دو تا چهار بازیکن، هر نفر سیزده کارت.',
+      'ترتیب رتبه‌ها از سه تا آس و سپس دو است. خشت، گشنیز، دل و پیک به ترتیب از ضعیف به قوی هستند.',
+      'گروه آغازین باید پایین‌ترین کارت پخش‌شده را داشته باشد. در میز چهارنفره این کارت سه خشت است.',
+      'تک‌کارت، جفت یا سه‌تایی هم‌رتبه، و ترکیب پنج‌کارتی استریت، فلاش، فول‌هاوس، چهارتایی با یک کارت اضافه یا استریت‌فلاش مجازند.',
+      'ترکیبی قوی‌تر با همان تعداد کارت بازی کن یا رد شو. اولین نفر که دستش خالی شود برنده است.',
     ],
   },
   minPlayers: 2,
@@ -86,6 +120,7 @@ export interface BigTwoState {
   readonly lastPlaySeat: number;
   readonly passesInRow: number;
   readonly discardTop: Card | null;
+  readonly discardGroup?: readonly Card[];
   readonly hands: readonly (readonly Card[])[];
   readonly scores: readonly number[];
   readonly winnerSeat: number | null;
@@ -95,6 +130,7 @@ export interface BigTwoState {
 export interface BigTwoView extends BaseView {
   readonly discardTop: Card | null;
   readonly lastPlaySeat: number;
+  readonly lastCombo: { seat: number; cards: readonly Card[] } | null;
 }
 
 export const bigTwoGame: GameDefinition<BigTwoState, BigTwoView> = {
@@ -107,12 +143,14 @@ export const bigTwoGame: GameDefinition<BigTwoState, BigTwoView> = {
     const hands: Card[][] = options.players.map((_, idx) =>
       deck.slice(idx * 13, (idx + 1) * 13).sort((a, b) => bigTwoCardPower(a) - bigTwoCardPower(b)),
     );
+    const openingSeat = hands.reduce((lowest, hand, seat) =>
+      bigTwoCardPower(hand[0]!) < bigTwoCardPower(hands[lowest]![0]!) ? seat : lowest, 0);
     return {
       version: 1,
       players: options.players,
       phase: 'playing',
-      turn: 0,
-      lastPlaySeat: 0,
+      turn: openingSeat,
+      lastPlaySeat: openingSeat,
       passesInRow: 0,
       discardTop: null,
       hands,
@@ -125,14 +163,21 @@ export const bigTwoGame: GameDefinition<BigTwoState, BigTwoView> = {
   legalActions(state: BigTwoState, seat: number): readonly GameAction[] {
     if (seat < 0 || seat >= state.players.length || state.phase !== 'playing' || state.turn !== seat) return [];
     const hand = state.hands[seat]!;
-    if (!state.discardTop) {
-      return hand.map((c) => ({ type: 'playCard', cardId: c.id }));
+    const group = activeGroup(state);
+    const current = combinationPower(group);
+    const opening = openingCard(state);
+    const actions: GameAction[] = [];
+    for (const size of group.length ? [group.length] : [1, 2, 3, 5]) {
+      for (const cards of cardGroups(hand, size)) {
+        if (opening && !cards.some((card) => card.id === opening)) continue;
+        const power = combinationPower(cards);
+        if (power === null || (current !== null && power <= current)) continue;
+        actions.push(size === 1
+          ? { type: 'playCard', cardId: cards[0]!.id }
+          : { type: 'playCombo', cardIds: cards.map((card) => card.id) });
+      }
     }
-    const minPower = bigTwoCardPower(state.discardTop);
-    const actions: GameAction[] = hand
-      .filter((c) => bigTwoCardPower(c) > minPower)
-      .map((c) => ({ type: 'playCard', cardId: c.id }));
-    actions.push({ type: 'pass' });
+    if (group.length) actions.push({ type: 'pass' });
     return actions;
   },
 
@@ -152,6 +197,7 @@ export const bigTwoGame: GameDefinition<BigTwoState, BigTwoView> = {
             ...state,
             version: state.version + 1,
             discardTop: null,
+            discardGroup: [],
             passesInRow: 0,
             turn: state.lastPlaySeat,
           },
@@ -169,19 +215,26 @@ export const bigTwoGame: GameDefinition<BigTwoState, BigTwoView> = {
       );
     }
 
-    if (action.type !== 'playCard' && action.type !== 'play') {
+    if (action.type !== 'playCard' && action.type !== 'play' && action.type !== 'playCombo') {
       return fail('UNKNOWN_ACTION', `Unknown Big Two action "${action.type}"`);
     }
 
-    const cardId = String(action.cardId ?? '');
+    const ids = Array.isArray(action.cardIds) ? action.cardIds : [action.cardId];
     const hand = state.hands[seat]!;
-    if (!hasCard(hand, cardId)) return fail('CARD_NOT_IN_HAND', 'Card is not in your hand');
-    const card = hand.find((c) => c.id === cardId)!;
-    if (state.discardTop && bigTwoCardPower(card) <= bigTwoCardPower(state.discardTop)) {
-      return fail('CARD_TOO_LOW', 'Must play a card with higher Big Two power');
+    const cards = hand.filter((card) => ids.includes(card.id));
+    if (cards.length !== ids.length) return fail('CARD_NOT_IN_HAND', 'Choose distinct cards from your hand');
+    const power = combinationPower(cards);
+    if (power === null) return fail('INVALID_COMBINATION', 'The selected cards do not make a Big Two combination');
+    const opening = openingCard(state);
+    if (opening && !ids.includes(opening)) return fail('OPENING_CARD_REQUIRED', 'Include the lowest dealt card');
+    const group = activeGroup(state);
+    const current = combinationPower(group);
+    if (group.length && (group.length !== cards.length || (current !== null && power <= current))) {
+      return fail('CARD_TOO_LOW', 'Play a stronger combination of the same size');
     }
 
-    const hands = state.hands.map((h, i) => (i === seat ? removeCard(h, cardId) : h));
+    const card = cards[cards.length - 1]!;
+    const hands = state.hands.map((h, i) => (i === seat ? h.filter((entry) => !ids.includes(entry.id)) : h));
     if (hands[seat]!.length === 0) {
       const scores = state.players.map((_, idx) =>
         idx === seat ? hands.reduce((acc, h) => acc + h.length, 0) : 0,
@@ -193,26 +246,12 @@ export const bigTwoGame: GameDefinition<BigTwoState, BigTwoView> = {
           phase: 'matchOver',
           hands,
           discardTop: card,
+          discardGroup: cards,
+          lastPlaySeat: seat,
           scores,
           winnerSeat: seat,
         },
         [{ type: 'bigTwo.won', seat, scores }],
-      );
-    }
-
-    // Playing 2♠ (power 51) cannot be beaten, so it immediately clears the pile!
-    if (bigTwoCardPower(card) === 51) {
-      return ok(
-        {
-          ...state,
-          version: state.version + 1,
-          hands,
-          discardTop: null,
-          lastPlaySeat: seat,
-          passesInRow: 0,
-          turn: seat,
-        },
-        [{ type: 'bigTwo.bigTwoCleared', seat }],
       );
     }
 
@@ -222,11 +261,12 @@ export const bigTwoGame: GameDefinition<BigTwoState, BigTwoView> = {
         version: state.version + 1,
         hands,
         discardTop: card,
+        discardGroup: cards,
         lastPlaySeat: seat,
         passesInRow: 0,
         turn: (seat + 1) % count,
       },
-      [{ type: 'bigTwo.cardPlayed', seat, cardId }],
+      [{ type: 'bigTwo.cardPlayed', seat, cardId: card.id, cardIds: ids }],
     );
   },
 
@@ -286,6 +326,7 @@ export const bigTwoGame: GameDefinition<BigTwoState, BigTwoView> = {
       canAct: legal.length > 0,
       discardTop: state.discardTop,
       lastPlaySeat: state.lastPlaySeat,
+      lastCombo: state.discardTop ? { seat: state.lastPlaySeat, cards: activeGroup(state) } : null,
     };
   },
 
@@ -295,11 +336,9 @@ export const bigTwoGame: GameDefinition<BigTwoState, BigTwoView> = {
     if (difficulty === 'easy') {
       return view.legal[Math.floor(rng() * view.legal.length)]!;
     }
-    const cardMoves = view.legal.filter((a) => a.type === 'playCard');
-    if (cardMoves.length > 0) {
-      return cardMoves[0]!;
-    }
-    return view.legal[0]!;
+    return view.legal.find((move) => Array.isArray(move.cardIds) && move.cardIds.length === view.hand.length)
+      ?? view.legal.find((move) => move.type === 'playCombo')
+      ?? view.legal[0]!;
   },
 
   serialize(state: BigTwoState): unknown {
