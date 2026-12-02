@@ -2500,3 +2500,16 @@ footer.hand-bar.arena-hand-dock .arena-bid-bar {
 .card-move-board .arena-trick-mat.sol-drag-target {
   background-image: radial-gradient(ellipse, rgb(232 194 122 / 12%), transparent 70%);
 }
+
+.arena-stage-center .arena-generic-drop-zone {
+  min-width: min(100%, 16rem);
+  min-height: 4.5rem;
+}
+
+.arena-stage-center .arena-generic-drop-zone:is(.sol-drag-target, .drop-zone--available) {
+  background-image: radial-gradient(ellipse, rgb(232 194 122 / 12%), transparent 72%) !important;
+}
+
+.arena-stage-center .arena-generic-drop-zone:is(.sol-drag-hover, .drop-zone--active) {
+  background-image: radial-gradient(ellipse, rgb(232 194 122 / 24%), transparent 72%) !important;
+}

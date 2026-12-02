@@ -160,7 +160,7 @@ function runToCompletion<TState extends { phase: string; turn?: number | null }>
   let steps = 0;
   while (state.phase !== 'matchOver' && steps < maxSteps) {
     steps += 1;
-    const seat = state.phase === 'roundOver' || state.phase === 'dealOver' ? 0 : (state.turn ?? 0);
+    const seat = state.phase === 'roundOver' || state.phase === 'dealOver' ? 0 : (game.view(state, 0).turn ?? 0);
     const action = game.ai(state, seat, difficulty, rng);
     if (!action) break;
     state = applyOrThrow(game, state, seat, action);
@@ -853,6 +853,8 @@ describe('Batch 3 Games (21–25): Durak, President, Big Two, Palace, Mau-Mau', 
       ],
     };
     const pair = { type: 'playCombo', cardIds: ['d_3', 'c_3'] };
+    expect(game.act(state, 0, { type: 'playCard', cardIds: ['d_3'] }).ok).toBe(false);
+    expect(game.act(state, 0, { ...pair, cardId: 'd_3' }).ok).toBe(false);
     const played = game.act(state, 0, pair);
     if (!played.ok) throw new Error(played.error.message);
     expect(game.view(played.value, 0).lastCombo?.cards).toHaveLength(2);
@@ -1422,7 +1424,11 @@ describe('Batch 6 Games (36–40): Pyramid, TriPeaks, Concentration, Cribbage, P
     // And on dummy's turn (seat 2), declarer (seat 0) can play dummy's cards while defenders cannot act!
     expect(state.turn).toBe(2);
     expect(bridgeGame.legalActions(state, 0).length).toBeGreaterThan(0);
-    expect(bridgeGame.legalActions(state, 0)).toEqual(bridgeGame.legalActions(state, 2));
+    const dummyMove = bridgeGame.legalActions(state, 0)[0]!;
+    expect(bridgeGame.legalActions(state, 2)).toHaveLength(0);
+    expect(bridgeGame.act(state, 2, dummyMove).ok).toBe(false);
+    expect(bridgeGame.act(state, 0, dummyMove).ok).toBe(true);
+    expect(bridgeGame.view(state, 0)).toMatchObject({ turn: 0, playingSeat: 2 });
     expect(bridgeGame.legalActions(state, 1)).toHaveLength(0);
 
     const { state: final } = runToCompletion(bridgeGame, state, 'hard', 1500, 4202);

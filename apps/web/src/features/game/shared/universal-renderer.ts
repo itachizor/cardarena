@@ -241,7 +241,7 @@ export function renderUniversalArenaSurface(view: BaseView, context: GameRendere
       attrs: { type: 'button', disabled: !selectedPlay, 'data-testid': 'play-combination-btn' },
       text: tr('Play selected cards', 'بازی با کارت‌های انتخاب‌شده'),
       on: { click: () => {
-        if (!selectedPlay) return;
+        if (!selectedPlay || context.callbacks.isPending?.()) return;
         selected.clear();
         context.callbacks.onAction(selectedPlay);
       } },
@@ -417,7 +417,7 @@ export function renderUniversalArenaSurface(view: BaseView, context: GameRendere
   const centerMat = h(
     'div',
     {
-      class: 'arena-trick-mat',
+      class: 'arena-trick-mat arena-generic-drop-zone',
       attrs: { 'data-testid': `${view.gameId}-center`, 'data-drop-zone': 'table-center' },
     },
     centerChildren,
@@ -425,11 +425,17 @@ export function renderUniversalArenaSurface(view: BaseView, context: GameRendere
 
   const board = h('div', { class: 'arena-board' }, [strip, actionBar, centerMat, handBar]);
   if (usesCombinations) {
-    const center = board.querySelector<HTMLElement>('[data-drop-zone="table-center"]');
-    if (center) bindBoardCardMoves(board, context, handBar.querySelectorAll<HTMLElement>('[data-card-id]'), function* (card) {
-      const move = combinations.find((action) => action.type === 'playCard' && action.cardId === card.dataset.cardId);
-      if (move && !selected.size) yield [center, move] as const;
-    }, () => selected.clear());
+    const handCards = Array.from(handBar.querySelectorAll<HTMLElement>('[data-card-id]'));
+    const selectedCards = handCards.filter((card) => selected.has(card.dataset.cardId ?? ''));
+    const movesByCard = new Map(combinations.filter((action) => action.type === 'playCard')
+      .map((action) => [action.cardId, action]));
+    bindBoardCardMoves(board, context, handCards, function* (card) {
+      const isSelectedCard = selected.has(card.dataset.cardId ?? '');
+      const move = selected.size
+        ? (isSelectedCard ? selectedPlay : undefined)
+        : movesByCard.get(card.dataset.cardId);
+      if (move) yield [centerMat, move] as const;
+    }, () => selected.clear(), (card) => selectedPlay && selectedCards.includes(card) ? selectedCards : [card]);
   }
   return board;
 }

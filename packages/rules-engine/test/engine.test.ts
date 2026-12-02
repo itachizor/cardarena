@@ -120,11 +120,20 @@ describe('hakem and trump declaration', () => {
     expect(checkInvariants(state)).toEqual([]);
   });
 
-  it('deals the rest clockwise starting left of the hakem', () => {
+  it('gives each seat five, four and four cards in that order', () => {
+    const deck = createDeck();
+    const initial = createMatch({ players: TEST_PLAYERS, startingHakem: 1, seed: 5, deck });
+    const state = unwrap(declareTrump(initial, 1, 'spades'));
+    expect(state.hands[1]).toEqual([...deck.slice(0, 5), ...deck.slice(20, 24), ...deck.slice(36, 40)]);
+    expect(state.hands[2]).toEqual([...deck.slice(5, 10), ...deck.slice(24, 28), ...deck.slice(40, 44)]);
+    expect(state.hands[0]).toEqual([...deck.slice(15, 20), ...deck.slice(32, 36), ...deck.slice(48, 52)]);
+  });
+
+  it('retains the original deal order in legacy matches', () => {
     const deck = createDeck();
     const state = unwrap(
       declareTrump(
-        createMatch({ players: TEST_PLAYERS, startingHakem: 1, seed: 5, deck }),
+        createMatch({ players: TEST_PLAYERS, startingHakem: 1, seed: 5, deck, rules: { dealMode: 'individual' } }),
         1,
         'spades',
       ),

@@ -297,7 +297,8 @@ export class MultiOfflineSession {
     if (!this.disposed && this.timer === null) {
       this.scheduleBotsIfNeeded();
     }
-    if (this.finishBlockedDeal()) this.saveToStorage();
+    const ended = this.finishBlockedDeal();
+    if (this.checkCompletion() || ended) this.saveToStorage();
     listener(this.getView());
     return () => {
       this.listeners.delete(listener);
@@ -340,7 +341,7 @@ export class MultiOfflineSession {
       return { ok: false, message: result.error.message };
     }
     this.state = result.value;
-    if (action.type === 'restart') {
+    if (action.type === 'restart' || action.type === 'setDrawCount' || action.type === 'setSuitCount') {
       this.sessionId = makeMultiSessionId(this.gameId);
       this.resultRecorded = false;
     }
@@ -395,20 +396,20 @@ export class MultiOfflineSession {
     const result = def.act(this.state, 0, { type: 'pass' });
     if (!result.ok) return false;
     this.state = result.value;
-    this.checkCompletion();
     return true;
   }
 
-  private checkCompletion(): void {
-    if (this.resultRecorded) return;
+  private checkCompletion(): boolean {
+    if (this.resultRecorded) return false;
     const def = getGame(this.gameId);
     const outcome = def.outcome(this.state);
-    if (!outcome) return;
+    if (!outcome) return false;
     this.resultRecorded = true;
     const myKey = outcome.byTeam ? 0 : 0;
     const won = outcome.winners.includes(myKey);
     recordOfflineResult(won, this.gameId);
     playCue(won ? 'win' : 'lose');
+    return true;
   }
 
   private scheduleBotsIfNeeded(): void {

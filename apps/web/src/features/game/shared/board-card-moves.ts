@@ -8,6 +8,7 @@ export function bindBoardCardMoves(
   sources: Iterable<HTMLElement>,
   movesFrom: (card: HTMLElement) => Iterable<readonly [HTMLElement, GameAction]>,
   clearSelection: () => void,
+  groupForCard?: (card: HTMLElement) => readonly HTMLElement[],
 ): void {
   if (context.callbacks.isPending?.()) return;
   for (const card of sources) {
@@ -23,7 +24,7 @@ export function bindBoardCardMoves(
       ? Array.from(card.parentElement.querySelectorAll<HTMLElement>('.ca-card'))
       : [card];
     bindTableCardDrag(
-      card, stack.slice(stack.indexOf(card)), moves,
+      card, groupForCard?.(card) ?? stack.slice(stack.indexOf(card)), moves,
       (id, rect) => context.flight.recordSourceRect(id, rect),
       (cleanup) => context.cardCleanups.push(cleanup),
     );

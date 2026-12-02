@@ -68,7 +68,7 @@ export const MatchResultSchema = z.object({
 /** Per-seat projection. `hand` must only ever contain the recipient's cards. */
 export const PlayerViewSchema = z.object({
   matchId: z.string(),
-  rules: z.object({ targetScore: z.number().int(), sweepBonus: z.number().int(), roundMode: z.enum(['first-seven', 'all-tricks']).optional() }),
+  rules: z.object({ targetScore: z.number().int(), sweepBonus: z.number().int(), roundMode: z.enum(['first-seven', 'all-tricks']).optional(), dealMode: z.enum(['packets', 'individual']).optional() }),
   phase: z.enum(['awaitingTrump', 'playing', 'roundOver', 'matchOver']),
   roundNumber: z.number().int().min(1),
   hakem: PlayerIndexSchema,

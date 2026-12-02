@@ -51,9 +51,10 @@ export interface GameRules {
   readonly sweepBonus: number;
   /** Older saved matches omit this field and retain full-hand scoring. */
   readonly roundMode?: 'first-seven' | 'all-tricks';
+  readonly dealMode?: 'packets' | 'individual';
 }
 
-export const DEFAULT_RULES: GameRules = Object.freeze({ targetScore: 7, sweepBonus: 2, roundMode: 'first-seven' });
+export const DEFAULT_RULES: GameRules = Object.freeze({ targetScore: 7, sweepBonus: 2, roundMode: 'first-seven', dealMode: 'packets' });
 
 export interface GameState {
   readonly matchId: string;

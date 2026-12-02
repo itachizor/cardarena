@@ -46,7 +46,7 @@ export const HOKM_META: GameMeta = {
     en: [
       'Four players in two partnerships, partners sit opposite.',
       'The hakem receives five cards, then names the trump suit.',
-      'The remaining cards are dealt one at a time, starting left of the hakem.',
+      'Finish the five-card packets, then deal two four-card packets to each player.',
       'Follow the led suit if you can; trumps always beat plain cards.',
       'Win 7 tricks to take the round; a 13–0 sweep scores two points.',
       'First partnership to the target score wins the match.',
@@ -54,7 +54,7 @@ export const HOKM_META: GameMeta = {
     fa: [
       'چهار بازیکن در دو تیم؛ هم‌تیمی‌ها روبه‌روی هم می‌نشینند.',
       'حاکم پنج کارت می‌گیرد و سپس خال حکم را اعلام می‌کند.',
-      'بقیه کارت‌ها یکی‌یکی و از سمت چپ حاکم پخش می‌شوند.',
+      'هر بازیکن کارت‌هایش را در سه بستهٔ پنج، چهار و چهار کارتی می‌گیرد.',
       'اگر می‌توانی باید هم‌خال زمین بازی کنی؛ حکم همیشه بر کارت معمولی می‌برد.',
       'هر تیم با بردن هفت دور، دست را تمام می‌کند. برد هفت بر صفر برای تیم حاکم دو و برای حریف سه امتیاز دارد.',
       'تیمی که اول به امتیاز هدف برسد برنده مسابقه است.',

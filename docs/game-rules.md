@@ -28,8 +28,12 @@ in deterministic tests/replays). From round two onward the rule in §7 applies.
 1. Five cards are dealt to the hakem.
 2. All other players have empty hands at this point.
 3. The hakem declares trump.
-4. The remaining 47 cards are dealt **one at a time, clockwise, starting with the
-   seat to the hakem's left**, until every player holds 13.
+4. Finish the first packet of five for each other seat in turn order.
+5. Starting with the hakem, deal two circuits of four-card packets. Every seat
+   now has 13 cards.
+
+Saved games without the packet rule retain their original deal order so
+replays do not change.
 
 **Deviation note:** some regions deal five cards to *every* player before trump
 selection so everyone can judge their hand. CardArena deals only to the hakem,

@@ -168,7 +168,12 @@ export const presidentGame: GameDefinition<PresidentState, PresidentView> = {
       return fail('UNKNOWN_ACTION', `Unknown President action "${action.type}"`);
     }
 
-    const ids = Array.isArray(action.cardIds) ? action.cardIds : [action.cardId];
+    const isCombo = action.type === 'playCombo';
+    if (isCombo ? !Array.isArray(action.cardIds) || action.cardId !== undefined
+      : typeof action.cardId !== 'string' || action.cardIds !== undefined) {
+      return fail('INVALID_CARD_SELECTION', 'Use a single card ID or a combination of card IDs');
+    }
+    const ids: readonly unknown[] = isCombo ? action.cardIds as readonly unknown[] : [action.cardId];
     const hand = state.hands[seat]!;
     const cards = hand.filter((card) => ids.includes(card.id));
     if (cards.length !== ids.length) return fail('CARD_NOT_IN_HAND', 'Choose distinct cards from your hand');

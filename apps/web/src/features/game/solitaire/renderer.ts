@@ -115,6 +115,7 @@ export function renderSolitaire(view: SolitaireView, context: GameRendererContex
     ),
   ]);
 
+  const canRecycle = view.legal.some((action) => action.type === 'recycle');
   const wasteTop = view.waste[view.waste.length - 1] ?? null;
 
   if (wasteTop) dragSources.set(wasteTop.id, { kind: 'waste' });
@@ -132,7 +133,7 @@ export function renderSolitaire(view: SolitaireView, context: GameRendererContex
               'button',
               {
                 class: 'arena-empty-slot arena-empty-slot--btn',
-                attrs: { type: 'button', 'data-testid': 'solitaire-recycle' },
+                attrs: { type: 'button', disabled: !canRecycle, 'data-testid': 'solitaire-recycle' },
                 on: { click: () => context.callbacks.onAction({ type: 'recycle' }) },
               },
               [tr('↻ Recycle', '↻ برگرداندن')],

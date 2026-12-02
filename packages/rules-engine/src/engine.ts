@@ -116,6 +116,29 @@ function dealRemaining(
   return { hands, undealt };
 }
 
+function dealRemainingPackets(
+  hands: GameState['hands'],
+  undealt: readonly Card[],
+  hakem: PlayerIndex,
+): ReturnType<typeof dealRemaining> {
+  const next = hands.map((hand) => [...hand]) as ReturnType<typeof dealRemaining>['hands'];
+  let offset = 0;
+  let seat = nextSeat(hakem);
+  for (let player = 0; player < 3; player += 1) {
+    next[seat].push(...undealt.slice(offset, offset + 5));
+    offset += 5;
+    seat = nextSeat(seat);
+  }
+  for (let packet = 0; packet < 2; packet += 1) {
+    for (let player = 0; player < 4; player += 1) {
+      next[seat].push(...undealt.slice(offset, offset + 4));
+      offset += 4;
+      seat = nextSeat(seat);
+    }
+  }
+  return { hands: next, undealt: undealt.slice(offset) };
+}
+
 function freshDealState(
   base: Pick<
     GameState,
@@ -198,7 +221,8 @@ export function declareTrump(state: GameState, seat: PlayerIndex, suit: Suit): R
   if (seat !== state.hakem) return fail('NOT_HAKEM', 'Only the hakem may declare trump');
   if (!isSuit(suit)) return fail('INVALID_SUIT', 'Unknown suit');
 
-  const { hands, undealt } = dealRemaining(state.hands, state.undealt, state.hakem);
+  const deal = state.rules.dealMode === 'packets' ? dealRemainingPackets : dealRemaining;
+  const { hands, undealt } = deal(state.hands, state.undealt, state.hakem);
   const next: GameState = {
     ...state,
     phase: 'playing',

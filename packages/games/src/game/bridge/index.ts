@@ -120,6 +120,7 @@ export interface BridgeState {
 }
 
 export interface BridgeView extends BaseView {
+  readonly playingSeat: number | null;
   readonly round: number;
   readonly totalRounds: number;
   readonly dealer: number;
@@ -393,6 +394,11 @@ const meta: GameMeta = {
   order: 42,
 };
 
+function controllingSeat(state: BridgeState): number | null {
+  const { turn, contract } = state;
+  return state.phase === 'playing' && contract && turn === contract.dummy ? contract.declarer : turn;
+}
+
 export const bridgeGame: GameDefinition<BridgeState, BridgeView> = {
   meta,
 
@@ -436,11 +442,7 @@ export const bridgeGame: GameDefinition<BridgeState, BridgeView> = {
     }
 
     if (state.phase === 'playing') {
-      const dummySeat = state.contract?.dummy ?? -1;
-      const declarerSeat = state.contract?.declarer ?? -1;
-      const isActingSeat =
-        state.turn === seat || (state.turn === dummySeat && seat === declarerSeat);
-      if (!isActingSeat || state.turn === null) return [];
+      if (state.turn === null || controllingSeat(state) !== seat) return [];
 
       const activeHand = state.hands[state.turn]!;
       if (state.ledSuit) {
@@ -635,7 +637,7 @@ export const bridgeGame: GameDefinition<BridgeState, BridgeView> = {
       if (activeSeat === null) {
         return fail('INVALID_STATE', 'No active seat');
       }
-      if (seat !== activeSeat && !(activeSeat === contract.dummy && seat === contract.declarer)) {
+      if (seat !== controllingSeat(state)) {
         return fail('NOT_YOUR_TURN', 'It is not your turn to play');
       }
 
@@ -788,16 +790,11 @@ export const bridgeGame: GameDefinition<BridgeState, BridgeView> = {
       };
     });
 
-    // If declarer is currently acting for dummy, show dummy's hand or viewer's own hand
-    const viewerHand =
-      seat >= 0 && seat < 4
-        ? state.phase === 'playing' &&
-          state.contract &&
-          state.turn === state.contract.dummy &&
-          seat === state.contract.declarer
-          ? state.hands[state.contract.dummy]!
-          : state.hands[seat]!
-        : [];
+    const playsDummy = state.phase === 'playing' && state.contract &&
+      state.turn === state.contract.dummy && seat === state.contract.declarer;
+    const viewerHand = seat >= 0 && seat < 4
+      ? state.hands[playsDummy ? state.contract!.dummy : seat]!
+      : [];
 
     let status: LocalizedText;
     if (state.phase === 'auction') {
@@ -827,7 +824,8 @@ export const bridgeGame: GameDefinition<BridgeState, BridgeView> = {
       gameId: 'bridge',
       version: state.version,
       you: seat,
-      turn: state.turn,
+      turn: controllingSeat(state),
+      playingSeat: state.turn,
       phase: state.phase,
       seats,
       hand: viewerHand,

@@ -3,6 +3,7 @@ import { MultiOfflineSession } from '../src/features/arena/offline-runner.js';
 import { expect, it } from 'vitest';
 import { makeCard } from '@cardarena/rules-engine';
 import { pinochleGame, solitaireGame } from '@cardarena/games';
+import { loadOfflineStats } from '../src/core/settings.js';
 import { ArenaTableRenderer } from '../src/features/arena/game-tables.js';
 
 const players = Array.from({ length: 2 }, (_, seat) => ({
@@ -111,4 +112,25 @@ it('highlights legal Solitaire destinations and disables unavailable empty colum
   } finally {
     renderer.destroy();
   }
+});
+
+it('records a patience deal that starts finished only once', () => {
+  const gamesBefore = loadOfflineStats().byGame?.['simple-pairs']?.matches ?? 0;
+  const session = new MultiOfflineSession({ gameId: 'simple-pairs', seed: 7 });
+  const first = session.subscribe((view) => expect(view.phase).toBe('matchOver'));
+  const second = session.subscribe(() => {});
+  expect(loadOfflineStats().byGame?.['simple-pairs']?.matches).toBe(gamesBefore + 1);
+  first();
+  second();
+  session.dispose();
+});
+
+it('disables the recycle control when neither pile contains a card', () => {
+  const state = solitaireGame.create({ players: players.slice(0, 1), seed: 1 });
+  const host = document.createElement('div');
+  const renderer = new ArenaTableRenderer(host, { onLeave: () => {}, onAction: () => {} });
+  renderer.render(solitaireGame.view({ ...state, stock: [], waste: [] }, 0));
+  const recycle = host.querySelector<HTMLButtonElement>('[data-testid="solitaire-recycle"]');
+  expect(recycle?.disabled).toBe(true);
+  renderer.destroy();
 });

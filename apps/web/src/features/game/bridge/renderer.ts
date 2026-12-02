@@ -144,8 +144,9 @@ export function renderBridge(view: BridgeView, context: GameRendererContext): HT
   }
 
   const dummySeat = view.contract?.dummy ?? null;
+  const controlsDummy = view.canAct && view.playingSeat === dummySeat && view.turn === view.you;
   const dummyPanel =
-    view.dummyHand && dummySeat !== null
+    view.dummyHand && dummySeat !== null && !controlsDummy
       ? h('div', { class: 'arena-pool', attrs: { 'data-testid': 'bridge-dummy-hand' } }, [
           h('div', {
             class: 'arena-pool__label',
@@ -154,21 +155,8 @@ export function renderBridge(view: BridgeView, context: GameRendererContext): HT
           h(
             'div',
             { class: 'arena-pool__cards' },
-            view.dummyHand.map((card) => {
-              const canPlayDummy =
-                view.phase === 'playing' &&
-                view.canAct &&
-                view.turn === dummySeat &&
-                legalIds.has(card.id);
-              return renderCardFace(card, {
-                compact: true,
-                legal: canPlayDummy,
-                testId: `dummy-card-${card.id}`,
-                onClick: canPlayDummy
-                  ? () => context.callbacks.onAction({ type: 'play', cardId: card.id })
-                  : undefined,
-              });
-            }),
+            view.dummyHand.map((card) =>
+              renderCardFace(card, { compact: true, testId: `dummy-card-${card.id}` })),
           ),
         ])
       : null;
@@ -190,7 +178,7 @@ export function renderBridge(view: BridgeView, context: GameRendererContext): HT
         ],
   );
 
-  const handBar = h(
+  const handBar = view.dummyHand && view.you === dummySeat ? null : h(
     'div',
     { class: 'arena-hand', attrs: { 'data-testid': 'player-hand' } },
     view.hand.map((card) => {
@@ -208,7 +196,10 @@ export function renderBridge(view: BridgeView, context: GameRendererContext): HT
   );
 
   const playBtn = context.buildSelectedPlayButton();
-  const playControls = playBtn ? h('div', { class: 'arena-controls' }, [playBtn]) : null;
+  const playControls = playBtn ? h('div', { class: 'arena-controls' }, [
+    controlsDummy ? h('span', { class: 'arena-pill', text: tr("Playing dummy's cards", 'در حال بازی با کارت‌های دامی') }) : null,
+    playBtn,
+  ]) : null;
 
   return h('div', { class: 'arena-board' }, [strip, auctionPanel, dummyPanel, trickZone, playControls, handBar]);
 }
