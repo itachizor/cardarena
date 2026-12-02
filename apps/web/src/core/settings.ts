@@ -220,14 +220,16 @@ export function loadOfflineStats(): OfflineStats {
   }
 }
 
-export function recordOfflineResult(won: boolean, gameId = 'hokm'): OfflineStats {
+export function recordOfflineResult(won: boolean, gameId = 'hokm', direction: 1 | -1 = 1): OfflineStats {
   const stats = loadOfflineStats();
   const byGame = { ...(stats.byGame ?? {}) };
   const prev = byGame[gameId] ?? { matches: 0, wins: 0 };
-  byGame[gameId] = { matches: prev.matches + 1, wins: prev.wins + (won ? 1 : 0) };
+  if (direction === -1 && (!prev.matches || (won ? !prev.wins : prev.wins >= prev.matches))) return stats;
+  const winsDelta = won ? direction : 0;
+  byGame[gameId] = { matches: prev.matches + direction, wins: prev.wins + winsDelta };
   const next: OfflineStats = {
-    matches: stats.matches + 1,
-    wins: stats.wins + (won ? 1 : 0),
+    matches: Math.max(0, stats.matches + direction),
+    wins: Math.max(0, stats.wins + winsDelta),
     byGame,
   };
   readStorage()?.setItem(STATS_KEY, JSON.stringify(next));

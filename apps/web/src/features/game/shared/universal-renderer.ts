@@ -56,6 +56,10 @@ export function renderUniversalArenaSurface(view: BaseView, context: GameRendere
     pills.push(h('span', { class: 'arena-pill', text: `${tr('Count', 'شمارش')}: ${n(extra.runningCount)}/${n(31)}` }));
   }
 
+  if (view.gameId === 'shelem' && view.phase === 'burying') {
+    pills.push(h('span', { class: 'arena-pill', text: formatDigitsInText(loc(view.status)) }));
+  }
+
   const strip = h('div', { class: 'arena-strip', attrs: { 'data-testid': 'arena-strip' } }, pills);
 
   // Non-card action controls (bid, declareTrump, pass, draw, take, knock, challenge, stand, hit, double, etc.)
@@ -285,7 +289,7 @@ export function renderUniversalArenaSurface(view: BaseView, context: GameRendere
       return context.renderInteractiveHandCard(card, {
         legal: isLegal,
         disabled: !isLegal,
-        verb: matchedAction?.type === 'discard' ? 'discard' : 'play',
+        verb: matchedAction?.type === 'discard' || matchedAction?.type === 'buryCard' ? 'discard' : 'play',
         onPlay: () => {
           if (matchedAction) context.callbacks.onAction(matchedAction);
         },

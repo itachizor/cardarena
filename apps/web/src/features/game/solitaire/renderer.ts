@@ -1,3 +1,4 @@
+import { confirmModal } from '../../../core/modal.js';
 import { bindTableCardDrag } from '../shared/table-card-drag.js';
 import { renderFinishDeal } from '../shared/finish-deal.js';
 import { h } from '../../../core/dom.js';
@@ -73,7 +74,20 @@ export function renderSolitaire(view: SolitaireView, context: GameRendererContex
         class: 'btn btn--ghost btn--sm',
         attrs: { type: 'button', 'data-testid': 'solitaire-draw-mode' },
         on: {
-          click: () => context.callbacks.onAction({ type: 'setDrawCount', drawCount: view.drawCount === 1 ? 3 : 1 }),
+          click: async () => {
+            const drawCount = view.drawCount === 1 ? 3 : 1;
+            if (view.moves > 0) {
+              const confirmed = await confirmModal({
+                title: tr('Restart with a new draw mode?', 'دست از اول شروع شود؟'),
+                body: tr('Changing the number of cards drawn restarts the current deal.', 'با تغییر تعداد کارت‌های کشیدنی، دست فعلی از اول شروع می‌شود.'),
+                confirmLabel: tr('Restart deal', 'شروع دوبارهٔ دست'),
+                cancelLabel: tr('Keep playing', 'ادامهٔ همین دست'),
+              });
+              if (!confirmed) return;
+            }
+            context.ui.solitaireSource = null;
+            context.callbacks.onAction({ type: 'setDrawCount', drawCount });
+          },
         },
       },
       [tr(`Draw ${n(view.drawCount)} (switch)`, `ورق ${n(view.drawCount)}تایی (تغییر)`)],
@@ -97,7 +111,7 @@ export function renderSolitaire(view: SolitaireView, context: GameRendererContex
               click: () => {
                 const hint = context.callbacks.onHint?.();
                 if (hint && hint.type !== 'pass') context.callbacks.onAction(hint);
-                else toast(tr('No obvious move — try drawing or recycling', 'حرکت مستقیمی نیست — دسته را ورق بزنید'), 'info');
+                else toast(tr('No new move to suggest.', 'حرکت تازه‌ای برای پیشنهاد پیدا نشد.'), 'info');
               },
             },
           },

@@ -747,6 +747,26 @@ describe('Batch 1 Games (11–15): Whist, Oh Hell, Euchre, Sixty-Six, Briscola',
 });
 
 describe('Batch 2 Games (16–20): Shelem, Belote, Skat, Bid Whist, Tressette', () => {
+  it('Shelem lets only the winning bidder bury four distinct cards before choosing trump', () => {
+    const initial = shelemGame.create({ players: makePlayers(4), seed: 601 });
+    let state = applyOrThrow(shelemGame, initial, initial.turn, { type: 'contractBid', bid: 165 });
+    expect(state.phase).toBe('burying');
+    expect(shelemGame.view(state, 0).hand).toHaveLength(16);
+    expect(shelemGame.view(state, 1).hand).toHaveLength(12);
+    expect(shelemGame.view(state, -1)).not.toHaveProperty('kitty');
+    expect(shelemGame.act(state, 0, { type: 'declareTrump', suit: 'hearts' }).ok).toBe(false);
+    const cards = state.hands[0].slice(0, 4);
+    for (const card of cards) {
+      expect(shelemGame.act(state, 1, { type: 'buryCard', cardId: card.id }).ok).toBe(false);
+      state = applyOrThrow(shelemGame, state, 0, { type: 'buryCard', cardId: card.id });
+      expect(shelemGame.act(state, 0, { type: 'buryCard', cardId: card.id }).ok).toBe(false);
+    }
+    expect(state.phase).toBe('declaringTrump');
+    expect(state.hands[0]).toHaveLength(12);
+    const trump = applyOrThrow(shelemGame, state, 0, { type: 'declareTrump', suit: 'hearts' });
+    expect(trump.roundPoints).toEqual([5 + cards.reduce((sum, card) => sum + shelemCardPoints(card), 0), 0]);
+  });
+
   it('Game 16 — Shelem: validates 5-step bidding up to 165, 165-point round total, and completes full match', () => {
     expect(shelemCardPoints(makeCard('spades', 'A'))).toBe(10);
     expect(shelemCardPoints(makeCard('hearts', '10'))).toBe(10);

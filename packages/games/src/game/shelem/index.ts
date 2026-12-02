@@ -1,28 +1,4 @@
-/**
- * Shelem (شلم) — traditional Persian 4-player partnership bidding & point-trick game.
- *
- * Rules:
- *  - 52-card deck dealt 12 cards to each of the 4 players, plus a 4-card kitty
- *    (widow).
- *  - Bidding: starting from seat `(round - 1) % 4`, players bid in increments
- *    of 5 from `100` to `165` (`contractBid`) or `pass`. The highest bidder
- *    becomes the Hakem (declarer); if all pass, seat `(round - 1) % 4` is
- *    assigned a mandatory `100` contract.
- *  - The Hakem declares the trump suit (`declareTrump`), and the 4-card kitty's
- *    points belong to the Hakem's partnership.
- *  - Point values across the 52-card deck + 12 tricks (`165` total points):
- *      • Every trick won: `+5` pts (12 × 5 = 60 pts)
- *      • Every `5` card: `+5` pts (4 × 5 = 20 pts)
- *      • Every `10` card: `+10` pts (4 × 10 = 40 pts)
- *      • Every `A` card: `+10` pts (4 × 10 = 40 pts)
- *      • Last trick bonus: `+5` pts
- *      Total = 60 + 20 + 40 + 40 + 5 = 165 points!
- *  - Scoring:
- *      • Defenders always add the points they captured.
- *      • If the Hakem's team captures at least `contract`: they score all points
- *        captured (or `330` points for a full 165-point Shelem sweep!).
- *      • If the Hakem's team falls short of `contract`: they lose `−contract` points!
- */
+/** Shelem: partnership auction, four-card exchange, and 165 points per hand. */
 import type { Card, Suit } from '@cardarena/rules-engine';
 import { SUITS, suitSymbol } from '@cardarena/rules-engine';
 import { buildDeck, clone, deriveRoundSeed, hasCard, removeCard, sortHand } from '../../shared/cards.js';
@@ -59,15 +35,15 @@ export const SHELEM_META: GameMeta = {
   rules: {
     en: [
       '4 players in 2 partnerships (0 & 2 vs 1 & 3); 12 cards each plus a 4-card kitty.',
-      'Players bid from 100 to 165 (in steps of 5) or pass; the highest bidder becomes Hakem and declares trump.',
-      'Point breakdown (165 total): Aces = 10, Tens = 10, Fives = 5, each trick = 5, plus +5 for the 12th trick.',
+      'Players bid from 100 to 165 (in steps of 5) or pass; the highest bidder becomes Hakem, takes the kitty and sets four cards aside before declaring trump.',
+      'Point breakdown (165 total): Aces = 10, Tens = 10, Fives = 5, each trick = 5, plus 5 and the card values for the four set aside by Hakem.',
       'Must follow the led suit if able; otherwise any card may be played.',
       'Making your contract awards your captured points (330 if you sweep all 165); failing deducts −contract!',
     ],
     fa: [
       'چهار بازیکن در دو تیم (۰ و ۲ در برابر ۱ و ۳)؛ هر نفر ۱۲ کارت به‌علاوه ۴ کارت زمین.',
-      'بازیکنان از ۱۰۰ تا ۱۶۵ (مضرب ۵) پیشنهاد می‌دهند یا پاس می‌دهند؛ بالاترین پیشنهاد حاکم شده و خال حکم را انتخاب می‌کند.',
-      'مجموع ۱۶۵ امتیاز: هر آس ۱۰، هر ده ۱۰، هر پنج ۵، هر دست ۵ امتیاز و دست آخر ۵ امتیاز اضافه دارد.',
+      'بالاترین پیشنهاددهنده حاکم می‌شود، چهار کارت وسط را برمی‌دارد و چهار کارت به انتخاب خودش کنار می‌گذارد، سپس حکم را اعلام می‌کند.',
+      'آس و ده هرکدام ده امتیاز، پنج پنج امتیاز، و هر دور پنج امتیاز دارد. چهار کارت کنارگذاشته‌شده با امتیازشان و پنج امتیاز اضافه برای تیم حاکم حساب می‌شوند.',
       'پیروی از خال زمینه الزامی است؛ در صورت نداشتن، هر کارتی مجاز است.',
       'رسیدن به تعهد، امتیاز گرفته‌شده (و در صورت شلم کامل ۳۳۰ امتیاز) می‌دهد؛ نرسیدن به تعهد به اندازه کل تعهد امتیاز منفی دارد!',
     ],
@@ -93,13 +69,15 @@ export interface ShelemState {
   readonly players: readonly PlayerSpec[];
   readonly targetScore: number;
   readonly round: number;
-  readonly phase: 'bidding' | 'declaringTrump' | 'playing' | 'roundOver' | 'matchOver';
+  readonly phase: 'bidding' | 'burying' | 'declaringTrump' | 'playing' | 'roundOver' | 'matchOver';
   readonly highBid: number;
   readonly highBidder: number;
   readonly passed: readonly [boolean, boolean, boolean, boolean];
   readonly trumpSuit: Suit | null;
   readonly turn: number;
   readonly ledSuit: Suit | null;
+  /** Missing in legacy saves, where the original kitty could not be exchanged. */
+  readonly kitty?: readonly Card[];
   readonly kittyPoints: number;
   readonly hands: readonly [readonly Card[], readonly Card[], readonly Card[], readonly Card[]];
   readonly trick: readonly ShelemPlay[];
@@ -138,7 +116,6 @@ function dealShelemRound(
     hands[i % 4]!.push(deck[i]!);
   }
   const kitty = deck.slice(48, 52);
-  const kittyPoints = kitty.reduce((acc, c) => acc + shelemCardPoints(c), 0);
   const firstSeat = (round - 1) % 4;
   return {
     version,
@@ -152,7 +129,8 @@ function dealShelemRound(
     trumpSuit: null,
     turn: firstSeat,
     ledSuit: null,
-    kittyPoints,
+    kitty,
+    kittyPoints: 0,
     hands: hands.map((h) => sortHand(h)) as unknown as ShelemState['hands'],
     trick: [],
     lastTrick: null,
@@ -185,6 +163,13 @@ function nextActiveBidder(passed: readonly boolean[], from: number): number {
   return from;
 }
 
+function enterKittyPhase(state: ShelemState, hakem: number): ShelemState {
+  if (!state.kitty?.length) return { ...state, phase: 'declaringTrump' };
+  const kitty = state.kitty;
+  const hands = state.hands.map((hand, seat) => seat === hakem ? sortHand([...hand, ...kitty]) : hand) as unknown as ShelemState['hands'];
+  return { ...state, hands, kitty: [], phase: 'burying' };
+}
+
 export const shelemGame: GameDefinition<ShelemState, ShelemView> = {
   meta: SHELEM_META,
 
@@ -205,6 +190,10 @@ export const shelemGame: GameDefinition<ShelemState, ShelemView> = {
         actions.push({ type: 'contractBid', bid: b });
       }
       return actions;
+    }
+
+    if (state.phase === 'burying') {
+      return state.hands[seat]!.map((card) => ({ type: 'buryCard', cardId: card.id }));
     }
 
     if (state.phase === 'declaringTrump') {
@@ -251,14 +240,7 @@ export const shelemGame: GameDefinition<ShelemState, ShelemView> = {
           const winner = passed.findIndex((p) => !p);
           const hakem = winner >= 0 ? winner : state.highBidder;
           return ok(
-            {
-              ...state,
-              version: state.version + 1,
-              passed,
-              highBidder: hakem,
-              phase: 'declaringTrump',
-              turn: hakem,
-            },
+            enterKittyPhase({ ...state, version: state.version + 1, passed, highBidder: hakem, turn: hakem }, hakem),
             [{ type: 'shelem.biddingWon', hakem, contract: state.highBid }],
           );
         }
@@ -280,14 +262,7 @@ export const shelemGame: GameDefinition<ShelemState, ShelemView> = {
         }
         if (bid === 165) {
           return ok(
-            {
-              ...state,
-              version: state.version + 1,
-              highBid: 165,
-              highBidder: seat,
-              phase: 'declaringTrump',
-              turn: seat,
-            },
+            enterKittyPhase({ ...state, version: state.version + 1, highBid: 165, highBidder: seat, turn: seat }, seat),
             [{ type: 'shelem.biddingWon', hakem: seat, contract: 165 }],
           );
         }
@@ -306,13 +281,29 @@ export const shelemGame: GameDefinition<ShelemState, ShelemView> = {
       return fail('UNKNOWN_ACTION', `Invalid action "${action.type}" during Shelem bidding`);
     }
 
+    if (state.phase === 'burying') {
+      if (action.type !== 'buryCard' || seat !== state.highBidder) {
+        return fail('WRONG_PHASE', 'Hakem must first set aside four cards');
+      }
+      const card = state.hands[seat]?.find((entry) => entry.id === action.cardId);
+      if (!card || state.hands[seat]!.length <= 12) return fail('INVALID_CARD', 'Choose a card in your hand');
+      const hands = state.hands.map((hand, index) => index === seat ? removeCard(hand, card.id) : hand) as unknown as ShelemState['hands'];
+      return ok({
+        ...state,
+        version: state.version + 1,
+        phase: hands[seat]!.length === 12 ? 'declaringTrump' : 'burying',
+        hands,
+        kittyPoints: state.kittyPoints + shelemCardPoints(card),
+      });
+    }
+
     if (state.phase === 'declaringTrump') {
       if (action.type !== 'declareTrump') return fail('WRONG_PHASE', 'Hakem must declare trump');
       const suit = String(action.suit ?? '') as Suit;
       if (!SUITS.includes(suit)) return fail('INVALID_SUIT', 'Invalid trump suit');
       const hakemTeam = (state.highBidder % 2) as 0 | 1;
       const roundPoints: [number, number] = [0, 0];
-      roundPoints[hakemTeam] += state.kittyPoints;
+      roundPoints[hakemTeam] += state.kittyPoints + (state.kitty === undefined ? 0 : 5);
       return ok(
         {
           ...state,
@@ -365,7 +356,7 @@ export const shelemGame: GameDefinition<ShelemState, ShelemView> = {
     const totalTricks = tricksByTeam[0] + tricksByTeam[1];
 
     const trickCardPts = trick.reduce((acc, p) => acc + shelemCardPoints(p.card), 0);
-    const bonus = totalTricks === 12 ? 10 : 5; // 5 pts per trick + 5 extra on 12th trick
+    const bonus = totalTricks === 12 && state.kitty === undefined ? 10 : 5;
     const roundPoints: [number, number] = [state.roundPoints[0], state.roundPoints[1]];
     roundPoints[winningTeam] += trickCardPts + bonus;
 
@@ -445,7 +436,11 @@ export const shelemGame: GameDefinition<ShelemState, ShelemView> = {
               en: `Auction at ${state.highBid} (${state.players[state.highBidder]?.name ?? ''}) · ${state.players[state.turn]?.name ?? ''} to bid or pass`,
               fa: `بالاترین پیشنهاد ${state.highBid} (${state.players[state.highBidder]?.name ?? ''}) · نوبت ${state.players[state.turn]?.name ?? ''}`,
             }
-          : state.phase === 'declaringTrump'
+          : state.phase === 'burying'
+            ? seat === state.highBidder
+              ? { en: `Set aside ${hand.length - 12} more cards.`, fa: `${hand.length - 12} کارت دیگر کنار بگذار.` }
+              : { en: 'Hakem is choosing cards to set aside.', fa: 'حاکم دارد کارت‌های کنارگذاشتنی را انتخاب می‌کند.' }
+            : state.phase === 'declaringTrump'
             ? {
                 en: `Hakem ${state.players[state.highBidder]?.name ?? ''} (${state.highBid}) choosing trump…`,
                 fa: `حاکم ${state.players[state.highBidder]?.name ?? ''} (تعهد ${state.highBid}) در حال انتخاب حکم…`,
@@ -465,7 +460,7 @@ export const shelemGame: GameDefinition<ShelemState, ShelemView> = {
       version: state.version,
       you: seat,
       turn:
-        state.phase === 'bidding' || state.phase === 'declaringTrump' || state.phase === 'playing'
+        state.phase === 'bidding' || state.phase === 'burying' || state.phase === 'declaringTrump' || state.phase === 'playing'
           ? state.turn
           : null,
       phase: state.phase,
@@ -511,6 +506,11 @@ export const shelemGame: GameDefinition<ShelemState, ShelemView> = {
       const nextBid = view.legal.find((a) => a.type === 'contractBid' && Number(a.bid) <= maxWilling);
       if (nextBid && difficulty !== 'easy') return nextBid;
       return view.legal.find((a) => a.type === 'pass') ?? view.legal[0]!;
+    }
+
+    if (view.phase === 'burying') {
+      const card = [...view.hand].sort((a, b) => shelemCardPoints(b) - shelemCardPoints(a) || a.value - b.value)[0];
+      return view.legal.find((move) => move.cardId === card?.id) ?? view.legal[0]!;
     }
 
     if (view.phase === 'declaringTrump') {

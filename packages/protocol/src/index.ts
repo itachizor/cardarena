@@ -234,6 +234,7 @@ export const GameActionSchema = z.discriminatedUnion('type', [
     })
     .strict(),
   z.object({ type: z.literal('discard'), cardId: CardIdSchema }).strict(),
+  z.object({ type: z.literal('buryCard'), cardId: CardIdSchema }).strict(),
   z
     .object({
       type: z.literal('ask'),

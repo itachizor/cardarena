@@ -1,7 +1,7 @@
 import { MultiOfflineSession } from '../src/features/arena/offline-runner.js';
 // @vitest-environment jsdom
 import { expect, it } from 'vitest';
-import { makeCard } from '@cardarena/rules-engine';
+import { createDeck, makeCard } from '@cardarena/rules-engine';
 import { pinochleGame, solitaireGame } from '@cardarena/games';
 import { loadOfflineStats } from '../src/core/settings.js';
 import { ArenaTableRenderer } from '../src/features/arena/game-tables.js';
@@ -133,4 +133,55 @@ it('disables the recycle control when neither pile contains a card', () => {
   const recycle = host.querySelector<HTMLButtonElement>('[data-testid="solitaire-recycle"]');
   expect(recycle?.disabled).toBe(true);
   renderer.destroy();
+});
+
+it('replaces a recorded Solitaire loss with the win after reopening the same deal', () => {
+  const before = loadOfflineStats().byGame?.solitaire ?? { matches: 0, wins: 0 };
+  const initial = solitaireGame.create({ players: players.slice(0, 1), seed: 8 });
+  const king = makeCard('clubs', 'K');
+  const deck = createDeck();
+  const foundations = { ...initial.foundations };
+  for (const suit of ['hearts', 'spades', 'clubs', 'diamonds'] as const) {
+    foundations[suit] = deck.filter((card) => card.suit === suit && card.id !== king.id)
+      .sort((a, b) => (a.rank === 'A' ? 1 : a.value) - (b.rank === 'A' ? 1 : b.value));
+  }
+  const position = {
+    ...initial, stock: [], waste: [], foundations, moves: 12,
+    tableau: [{ hidden: [], visible: [king] }],
+  };
+  const state = { ...position, history: [position] };
+  const session = MultiOfflineSession.fromPersisted({
+    schemaVersion: 2, userId: null, sessionId: 'undo-result-test', gameId: 'solitaire',
+    playerCount: 1, difficulty: 'hard', aiSeed: 1, updatedAt: Date.now(),
+    resultRecorded: false, serializedState: state,
+  }, state);
+  const stop = session.subscribe(() => {});
+  try {
+    expect(session.act({ type: 'pass' }).ok).toBe(true);
+    expect(session.act({ type: 'undo' }).ok).toBe(true);
+    expect(session.act({ type: 'tableauToFoundation', fromCol: 0, suit: 'clubs' }).ok).toBe(true);
+    expect(loadOfflineStats().byGame?.solitaire).toEqual({ matches: before.matches + 1, wins: before.wins + 1 });
+  } finally { stop(); session.dispose(); }
+});
+
+it('requires confirmation before changing Solitaire draw mode mid-deal', async () => {
+  const initial = solitaireGame.create({ players: players.slice(0, 1), seed: 8 });
+  const host = document.createElement('div');
+  const modal = document.createElement('div');
+  modal.id = 'modal-host';
+  document.body.append(host, modal);
+  const actions: string[] = [];
+  const renderer = new ArenaTableRenderer(host, { onLeave: () => {}, onAction: (action) => actions.push(action.type) });
+  const click = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!.click();
+  try {
+    renderer.render(solitaireGame.view({ ...initial, moves: 1 }, 0));
+    click('solitaire-draw-mode');
+    click('modal-cancel');
+    await Promise.resolve();
+    expect(actions).toEqual([]);
+    click('solitaire-draw-mode');
+    click('modal-confirm');
+    await Promise.resolve();
+    expect(actions).toEqual(['setDrawCount']);
+  } finally { renderer.destroy(); host.remove(); modal.remove(); }
 });

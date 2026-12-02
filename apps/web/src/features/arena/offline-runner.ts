@@ -340,6 +340,11 @@ export class MultiOfflineSession {
       this.scheduleBotsIfNeeded();
       return { ok: false, message: result.error.message };
     }
+    const previousOutcome = action.type === 'undo' && this.resultRecorded ? def.outcome(this.state) : null;
+    if (previousOutcome && !def.outcome(result.value)) {
+      recordOfflineResult(previousOutcome.winners.includes(0), this.gameId, -1);
+      this.resultRecorded = false;
+    }
     this.state = result.value;
     if (action.type === 'restart' || action.type === 'setDrawCount' || action.type === 'setSuitCount') {
       this.sessionId = makeMultiSessionId(this.gameId);

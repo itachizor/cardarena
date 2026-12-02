@@ -509,14 +509,30 @@ export const solitaireGame: GameDefinition<SolitaireState, SolitaireView> = {
     const stockAction = legal.find((a) => a.type === 'draw' || a.type === 'recycle');
     const sameCards = (left: readonly Card[], right: readonly Card[]): boolean =>
       left.length === right.length && left.every((card, index) => card.id === right[index]?.id);
+    const remaining = [...state.waste, ...state.stock];
     const sameStockAndFoundation = (prior: SolitaireSnapshot) =>
-      sameCards(prior.stock, state.stock) && sameCards(prior.waste, state.waste) &&
+      sameCards([...prior.waste, ...prior.stock], remaining) &&
       SUITS.every((suit) => sameCards(prior.foundations[suit], state.foundations[suit]));
     const columnOrder = (tableau: readonly TableauColumn[]) => tableau
       .map((col) => `${col.hidden.length}:${col.visible.map((card) => card.id).join(',')}`)
       .sort().join('|');
     const knownLayouts = new Set(state.history.filter(sameStockAndFoundation).map((prior) => columnOrder(prior.tableau)));
     knownLayouts.add(columnOrder(state.tableau));
+    const opportunities = (tableau: readonly TableauColumn[]): Set<string> => {
+      const tops = tableau.map((col) => col.visible.at(-1));
+      const moves = new Set(remaining.filter((card) => tops.some((top) => canStackOnTableau(card, top)))
+        .map((card) => `waste:${card.id}`));
+      tableau.forEach((col, index) => {
+        const top = tops[index];
+        if (top && canMoveToFoundation(top, state.foundations[top.suit], top.suit)) moves.add(`foundation:${top.id}`);
+        const first = col.visible[0];
+        if (first && col.hidden.length && tops.some((target, to) => to !== index && canStackOnTableau(first, target))) {
+          moves.add(`uncover:${first.id}`);
+        }
+      });
+      return moves;
+    };
+    const currentOpportunities = opportunities(state.tableau);
     const rearrange = legal.find((action) => {
       if (action.type !== 'tableauToTableau') return false;
       const from = Number(action.fromCol);
@@ -526,19 +542,17 @@ export const solitaireGame: GameDefinition<SolitaireState, SolitaireView> = {
       const next = state.tableau.map((col, colIndex) => colIndex === from
         ? { ...col, visible: col.visible.slice(0, index) }
         : colIndex === to ? { ...col, visible: [...col.visible, ...moved] } : col);
-      return !knownLayouts.has(columnOrder(next));
+      if (knownLayouts.has(columnOrder(next))) return false;
+      if (!stockAction && !state.history.length) return true;
+      return [...opportunities(next)].some((move) => !currentOpportunities.has(move));
     });
 
-    // A repeat since the last board move means a complete pass exposed no useful card.
-    for (let i = state.history.length - 1; i >= 0; i -= 1) {
-      const prior = state.history[i]!;
-      if (!SUITS.every((suit) => sameCards(prior.foundations[suit], state.foundations[suit])) ||
-          !state.tableau.every((col, index) => {
-            const previous = prior.tableau[index];
-            return previous && sameCards(col.visible, previous.visible) && col.hidden.length === previous.hidden.length;
-          })) break;
-      if (sameCards(prior.stock, state.stock) && sameCards(prior.waste, state.waste)) return rearrange ?? null;
-    }
+    const layout = columnOrder(state.tableau);
+    // Compare across the same stock pass, even if a reversible column move intervened.
+    const repeated = state.history.some((prior) =>
+      sameStockAndFoundation(prior) && columnOrder(prior.tableau) === layout &&
+      prior.stock.length === state.stock.length);
+    if (repeated) return rearrange ?? null;
     return stockAction ?? rearrange ?? null;
   },
 

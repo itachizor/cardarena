@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { makeCard } from '@cardarena/rules-engine';
-import { getGame, isTriPeaksSlotExposed, type GameAction } from '../src/index.js';
+import { getGame, isTriPeaksSlotExposed, solitaireGame, type GameAction } from '../src/index.js';
 
 const player = { id: 'solo', name: 'Solo', seat: 0, isBot: false };
 const card = makeCard;
@@ -121,4 +121,19 @@ it('deals 28 TriPeaks cards and exposes a card only after clearing both covers',
   layout[19] = null;
   expect(isTriPeaksSlotExposed(layout, 9)).toBe(true);
   expect(isTriPeaksSlotExposed(layout, 10)).toBe(false);
+});
+
+it('stops suggesting reversible stock and tableau cycles in Klondike seed 54', () => {
+  let state = solitaireGame.create({ players: [player], seed: 54 });
+  for (let step = 0; step < 150; step += 1) {
+    const hint = solitaireGame.ai(state, 0, 'hard', () => 0.5);
+    if (!hint) {
+      expect(state.version).toBeGreaterThan(1);
+      return;
+    }
+    const result = solitaireGame.act(state, 0, hint);
+    if (!result.ok) throw new Error(result.error.message);
+    state = result.value;
+  }
+  throw new Error('Hints did not settle');
 });
